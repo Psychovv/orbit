@@ -82,9 +82,8 @@ export function scheduledDatesInRange(habit: Habit, from: string, to: string): s
 }
 
 /**
- * Streak diário com tolerância *Never Miss Twice*:
- * um dia falho isolado (vizinhos concluídos) não zera o streak — marca `at_risk`.
- * Dois dias falhos seguidos (agendados) quebram o streak.
+ * Streak diário estrito: cada dia agendado concluído soma 1; um dia agendado
+ * perdido zera. O dia de hoje, ainda aberto, só marca `at_risk`.
  */
 export function computeHabitStreak(
   habit: Habit,
@@ -113,25 +112,14 @@ export function computeHabitStreak(
 function computeBestDailyStreak(completed: boolean[]): number {
   let best = 0;
   let run = 0;
-  let forgivenessUsed = false;
-
   for (const ok of completed) {
-    if (ok) {
-      run += 1;
-      if (run > best) best = run;
-      continue;
-    }
-    if (!forgivenessUsed && run > 0) {
-      forgivenessUsed = true;
-      continue;
-    }
-    run = 0;
-    forgivenessUsed = false;
+    run = ok ? run + 1 : 0;
+    if (run > best) best = run;
   }
-
   return best;
 }
 
+/** Streak estrito: qualquer dia agendado perdido zera a sequência. */
 function computeCurrentDailyStreak(
   completed: boolean[],
   scheduled: string[],
@@ -139,7 +127,6 @@ function computeCurrentDailyStreak(
 ): { current: number; status: HabitStreakStatus } {
   let i = completed.length - 1;
   let status: HabitStreakStatus = "active";
-  let forgivenessUsed = false;
   let streak = 0;
 
   // Hoje ainda aberto não quebra o streak de ontem.
@@ -149,25 +136,8 @@ function computeCurrentDailyStreak(
   }
 
   for (; i >= 0; i -= 1) {
-    if (completed[i]) {
-      streak += 1;
-      continue;
-    }
-
-    // Never Miss Twice: um miss isolado (com dia anterior concluído) é perdoado.
-    const prevCompleted = i - 1 >= 0 && completed[i - 1];
-    const nextCompleted = i + 1 < completed.length && completed[i + 1];
-    const canForgive =
-      !forgivenessUsed &&
-      ((prevCompleted && nextCompleted) || (prevCompleted && scheduled[i + 1] === asOf));
-
-    if (canForgive) {
-      forgivenessUsed = true;
-      status = "at_risk";
-      continue;
-    }
-
-    break;
+    if (!completed[i]) break;
+    streak += 1;
   }
 
   if (streak === 0 && status !== "at_risk") status = "broken";
@@ -287,4 +257,23 @@ export function countCompletedHabitsOn(
     isCheckinComplete(h, findCheckin(checkins, h.id, dateKey))
   ).length;
   return { total: scheduled.length, completed };
+}
+
+export type HabitDayStatus = "done" | "missed" | "open" | "off";
+
+/**
+ * Status de um dia para o mapa de calor:
+ * `done` (verde), `missed` (vermelho), `open` (hoje, ainda sem check-in)
+ * e `off` (não agendado, antes da criação ou futuro).
+ */
+export function habitDayStatus(
+  habit: Habit,
+  checkins: HabitCheckin[],
+  dateKey: string,
+  asOf = todayKey()
+): HabitDayStatus {
+  if (dateKey > asOf) return "off";
+  if (!isHabitScheduledOn(habit, dateKey)) return "off";
+  if (wasCompletedOn(habit, checkins, dateKey)) return "done";
+  return dateKey === asOf ? "open" : "missed";
 }

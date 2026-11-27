@@ -5,6 +5,7 @@ import {
   computeHabitStreak,
   countAtRiskHabits,
   countCompletedHabitsOn,
+  habitDayStatus,
   habitStartDate,
   isCheckinComplete,
   isHabitScheduledOn,
@@ -115,7 +116,7 @@ describe("computeHabitStreak", () => {
     expect(stats.status).toBe("at_risk");
   });
 
-  it("forgives a single miss sandwiched between completes (Never Miss Twice)", () => {
+  it("resets the streak after a single missed day", () => {
     const checkins = [
       checkin("2026-10-15"),
       checkin("2026-10-16"),
@@ -124,20 +125,15 @@ describe("computeHabitStreak", () => {
       checkin("2026-10-19"),
     ];
     const stats = computeHabitStreak(baseHabit, checkins, "2026-10-19");
-    expect(stats.current).toBe(4);
-    expect(stats.status).toBe("at_risk");
+    expect(stats.current).toBe(2);
+    expect(stats.best).toBe(2);
+    expect(stats.status).toBe("active");
   });
 
-  it("breaks after two consecutive misses", () => {
-    const checkins = [
-      checkin("2026-10-14"),
-      checkin("2026-10-15"),
-      // 16 and 17 missed
-      checkin("2026-10-18"),
-    ];
+  it("is broken when yesterday was missed", () => {
+    const checkins = [checkin("2026-10-15"), checkin("2026-10-16")];
     const stats = computeHabitStreak(baseHabit, checkins, "2026-10-18");
-    expect(stats.current).toBe(1);
-    expect(stats.best).toBeGreaterThanOrEqual(2);
+    expect(stats.current).toBe(0);
   });
 
   it("tracks best streak across history", () => {
@@ -189,5 +185,18 @@ describe("countAtRiskHabits", () => {
     ];
 
     expect(countAtRiskHabits(habits, checkins, "2026-10-18")).toBe(1);
+  });
+});
+
+describe("habitDayStatus", () => {
+  const checkins = [checkin("2026-10-16"), checkin("2026-10-18")];
+
+  it("marks done, missed, open and off days", () => {
+    const today = "2026-10-19";
+    expect(habitDayStatus(baseHabit, checkins, "2026-10-16", today)).toBe("done");
+    expect(habitDayStatus(baseHabit, checkins, "2026-10-17", today)).toBe("missed");
+    expect(habitDayStatus(baseHabit, checkins, "2026-10-19", today)).toBe("open");
+    expect(habitDayStatus(baseHabit, checkins, "2026-10-20", today)).toBe("off");
+    expect(habitDayStatus(baseHabit, checkins, "2026-08-01", today)).toBe("off");
   });
 });

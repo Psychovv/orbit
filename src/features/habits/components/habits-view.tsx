@@ -70,11 +70,11 @@ export function HabitsView() {
   const isCurrentWeek = weekDays.some((d) => d.isToday);
 
   const activeWeekRange = useMemo(() => weekRange(weekBase), [weekBase]);
-  // Histórico para streaks nos cards (últimos ~60 dias + semana).
+  // Histórico para streaks e quadradinhos nos cards (~1 ano + semana).
   const historyRange = useMemo(() => {
     const anchor = tab === "today" ? selectedDate : activeWeekRange.to;
     return {
-      from: formatDateKey(addDays(parseDateKey(anchor), -60)),
+      from: formatDateKey(addDays(parseDateKey(anchor), -371)),
       to: anchor,
     };
   }, [tab, selectedDate, activeWeekRange.to]);
