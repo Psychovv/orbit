@@ -74,10 +74,11 @@ export function HabitsView() {
   const historyRange = useMemo(() => {
     const anchor = tab === "today" ? selectedDate : activeWeekRange.to;
     return {
-      from: formatDateKey(addDays(parseDateKey(anchor), -371)),
-      to: anchor,
+      from: formatDateKey(addDays(parseDateKey(anchor < today ? anchor : today), -371)),
+      // Quadro de streak sempre vai até hoje, mesmo vendo um dia passado.
+      to: anchor > today ? anchor : today,
     };
-  }, [tab, selectedDate, activeWeekRange.to]);
+  }, [tab, selectedDate, activeWeekRange.to, today]);
 
   const habitsQuery = useHabits();
   const checkinsQuery = useHabitCheckins(historyRange);

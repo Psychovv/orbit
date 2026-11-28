@@ -275,5 +275,7 @@ export function habitDayStatus(
   if (dateKey > asOf) return "off";
   if (!isHabitScheduledOn(habit, dateKey)) return "off";
   if (wasCompletedOn(habit, checkins, dateKey)) return "done";
-  return dateKey === asOf ? "open" : "missed";
+  if (dateKey === asOf) return "open";
+  // Meta semanal: um dia sem check-in não é falha por si só.
+  return habit.frequencyType === "weekly_target" ? "off" : "missed";
 }

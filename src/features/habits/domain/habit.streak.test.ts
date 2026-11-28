@@ -199,4 +199,10 @@ describe("habitDayStatus", () => {
     expect(habitDayStatus(baseHabit, checkins, "2026-10-20", today)).toBe("off");
     expect(habitDayStatus(baseHabit, checkins, "2026-08-01", today)).toBe("off");
   });
+
+  it("does not mark weekly-target days without check-in as missed", () => {
+    const weekly = { ...baseHabit, frequencyType: "weekly_target" as const, weeklyTargetCount: 3 };
+    expect(habitDayStatus(weekly, checkins, "2026-10-17", "2026-10-19")).toBe("off");
+    expect(habitDayStatus(weekly, checkins, "2026-10-16", "2026-10-19")).toBe("done");
+  });
 });

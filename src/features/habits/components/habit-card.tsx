@@ -13,11 +13,7 @@ import {
 } from "lucide-react";
 import type { Habit, HabitCheckin } from "../domain/habit.schema";
 import { HABIT_PERIOD_LABELS } from "../domain/habit.schema";
-import {
-  computeHabitStreak,
-  findCheckin,
-  isCheckinComplete,
-} from "../domain/habit.streak";
+import { findCheckin, isCheckinComplete } from "../domain/habit.streak";
 import { HabitHeatmap } from "./habit-heatmap";
 import { todayKey } from "@/shared/lib/date-utils";
 import { cn } from "@/shared/lib/utils";
@@ -45,7 +41,7 @@ export function HabitCard({
   const [historyOpen, setHistoryOpen] = useState(false);
   const checkin = findCheckin(checkins, habit.id, date);
   const completed = isCheckinComplete(habit, checkin);
-  const streak = computeHabitStreak(habit, checkins, date);
+  const today = todayKey();
   const currentValue = checkin?.currentValue ?? 0;
   const target = habit.targetValue ?? 0;
   const progress =
@@ -207,33 +203,32 @@ export function HabitCard({
             </div>
           )}
 
-          {streak.current > 0 && (
-            <div className="mt-3 inline-flex items-center gap-1 rounded-lg bg-amber-500/10 border border-amber-400/20 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400">
-              <span>🔥</span>
-              <span>
-                {streak.current} {streak.current === 1 ? "dia" : "dias"}
-                {streak.status === "at_risk" ? " · em risco" : ""}
-              </span>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setHistoryOpen((o) => !o)}
-            aria-expanded={historyOpen}
-            className="mt-3 flex items-center gap-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-brand cursor-pointer"
-          >
-            <ChevronDown
-              className={cn("w-3.5 h-3.5 transition-transform", historyOpen && "rotate-180")}
-            />
-            {historyOpen ? "Ocultar histórico" : "Ver histórico"}
-          </button>
-
-          {historyOpen && (
-            <HabitHeatmap habit={habit} checkins={checkins} asOf={todayKey()} />
-          )}
         </div>
       </div>
+
+      <HabitHeatmap habit={habit} checkins={checkins} asOf={today} />
+
+      <button
+        type="button"
+        onClick={() => setHistoryOpen((o) => !o)}
+        aria-expanded={historyOpen}
+        className="mt-2 flex items-center gap-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-brand cursor-pointer"
+      >
+        <ChevronDown
+          className={cn("w-3.5 h-3.5 transition-transform", historyOpen && "rotate-180")}
+        />
+        {historyOpen ? "Ocultar 6 meses" : "Ver 6 meses"}
+      </button>
+
+      {historyOpen && (
+        <HabitHeatmap
+          habit={habit}
+          checkins={checkins}
+          asOf={today}
+          weeks={26}
+          variant="compact"
+        />
+      )}
     </motion.div>
   );
 }
