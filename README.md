@@ -63,6 +63,7 @@ src/
 |---|---|
 | [`documents/architecture.md`](documents/architecture.md) | Camadas, modos local/http, auth, banco, Pluggy, CI e deploy |
 | [`documents/env-setup.md`](documents/env-setup.md) | Variáveis de ambiente (Gemini, Auth, Turso, Pluggy) |
+| [`documents/security.md`](documents/security.md) | Proteções do app, checklist de produção e riscos aceitos |
 | [`.env.example`](.env.example) | Modelo comentado das variáveis |
 
 ## Tecnologias
