@@ -6,7 +6,8 @@ import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/shared/ui/toast";
 import { getQueryClient } from "@/shared/lib/query-client";
 
-export function Providers({ children }: { children: ReactNode }) {
+/** `nonce` vem da CSP da requisição, para o script de tema do next-themes poder rodar. */
+export function Providers({ children, nonce }: { children: ReactNode; nonce?: string }) {
   useEffect(() => {
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -25,7 +26,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={getQueryClient()}>
-      <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
+      <ThemeProvider attribute="class" defaultTheme="dark" enableSystem nonce={nonce}>
         {children}
         <Toaster />
       </ThemeProvider>
