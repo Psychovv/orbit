@@ -2,7 +2,7 @@
 
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams, useRouter } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Calendar,
@@ -29,6 +29,7 @@ import { useHabitsSummary } from "@/features/habits/hooks/use-habits-summary";
 
 import { OrbitMark } from "@/shared/ui/orbit-mark";
 import { cn } from "@/shared/lib/utils";
+import { leaveToLogin } from "@/shared/lib/client-session";
 
 const FINANCE_PATH = "/finance";
 const HABITS_PATH = "/habits";
@@ -43,7 +44,6 @@ interface OrbitSidebarProps {
 
 export function OrbitSidebar({ isOpenMobile, onCloseMobile, isCollapsed = false, onToggleCollapse }: OrbitSidebarProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const activeModule = pathname.startsWith(FINANCE_PATH)
     ? "finance"
     : pathname.startsWith(HABITS_PATH)
@@ -69,7 +69,7 @@ export function OrbitSidebar({ isOpenMobile, onCloseMobile, isCollapsed = false,
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
-      router.push("/login");
+      leaveToLogin();
     }
   };
 
