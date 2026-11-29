@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DateKeySchema } from "@/shared/lib/schemas";
+import { DateKeySchema, ColorSchema, IconSchema, IdSchema } from "@/shared/lib/schemas";
 
 export const TransactionTypeSchema = z.enum(["income", "expense"]);
 export type TransactionType = z.infer<typeof TransactionTypeSchema>;
@@ -16,11 +16,11 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 };
 
 export const FinanceCategorySchema = z.object({
-  id: z.string().min(1),
+  id: IdSchema,
   name: z.string().trim().min(1).max(60),
   type: TransactionTypeSchema,
-  color: z.string().min(1),
-  icon: z.string().min(1),
+  color: ColorSchema,
+  icon: IconSchema,
   monthlyBudgetCents: z.number().int().positive().optional(),
 });
 export type FinanceCategory = z.infer<typeof FinanceCategorySchema>;
@@ -34,11 +34,11 @@ export const UpdateFinanceCategorySchema = CreateFinanceCategorySchema.partial()
 export type UpdateFinanceCategoryInput = z.infer<typeof UpdateFinanceCategorySchema>;
 
 export const TransactionSchema = z.object({
-  id: z.string().min(1),
+  id: IdSchema,
   description: z.string().trim().min(1).max(200),
   amountCents: z.number().int().positive(),
   type: TransactionTypeSchema,
-  categoryId: z.string().nullable(),
+  categoryId: IdSchema.nullable(),
   date: DateKeySchema,
   paymentMethod: PaymentMethodSchema,
   notes: z.string().max(2000).optional(),

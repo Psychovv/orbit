@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DateKeySchema } from "@/shared/lib/schemas";
+import { DateKeySchema, ColorSchema, IdSchema } from "@/shared/lib/schemas";
 
 export const HabitTypeSchema = z.enum(["boolean", "numeric"]);
 export type HabitType = z.infer<typeof HabitTypeSchema>;
@@ -38,11 +38,11 @@ export const WEEKDAY_LABELS: Record<Weekday, string> = {
 };
 
 export const HabitSchema = z.object({
-  id: z.string().min(1),
+  id: IdSchema,
   name: z.string().trim().min(1).max(120),
   description: z.string().max(2000).optional(),
   icon: z.string().min(1).max(8),
-  color: z.string().min(1),
+  color: ColorSchema,
   period: HabitPeriodSchema,
   type: HabitTypeSchema,
   targetValue: z.number().positive().optional(),
@@ -113,8 +113,8 @@ export const UpdateHabitSchema = HabitFieldsSchema.partial()
 export type UpdateHabitInput = z.infer<typeof UpdateHabitSchema>;
 
 export const HabitCheckinSchema = z.object({
-  id: z.string().min(1),
-  habitId: z.string().min(1),
+  id: IdSchema,
+  habitId: IdSchema,
   date: DateKeySchema,
   completed: z.boolean(),
   currentValue: z.number().nonnegative().optional(),
@@ -124,7 +124,7 @@ export const HabitCheckinSchema = z.object({
 export type HabitCheckin = z.infer<typeof HabitCheckinSchema>;
 
 export const UpsertHabitCheckinSchema = z.object({
-  habitId: z.string().min(1),
+  habitId: IdSchema,
   date: DateKeySchema,
   completed: z.boolean().optional(),
   currentValue: z.number().nonnegative().optional(),

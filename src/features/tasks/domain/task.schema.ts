@@ -1,14 +1,14 @@
 import { z } from "zod";
-import { DateKeySchema, TimeSchema } from "@/shared/lib/schemas";
+import { DateKeySchema, TimeSchema, ColorSchema, IconSchema, IdSchema } from "@/shared/lib/schemas";
 
 export const PrioritySchema = z.enum(["baixa", "media", "alta"]);
 export type Priority = z.infer<typeof PrioritySchema>;
 
 export const TaskCategorySchema = z.object({
-  id: z.string().min(1),
+  id: IdSchema,
   name: z.string().trim().min(1).max(60),
-  color: z.string().min(1),
-  icon: z.string().min(1),
+  color: ColorSchema,
+  icon: IconSchema,
 });
 export type TaskCategory = z.infer<typeof TaskCategorySchema>;
 
@@ -19,12 +19,12 @@ export const UpdateTaskCategorySchema = CreateTaskCategorySchema.partial();
 export type UpdateTaskCategoryInput = z.infer<typeof UpdateTaskCategorySchema>;
 
 export const TaskSchema = z.object({
-  id: z.string().min(1),
+  id: IdSchema,
   title: z.string().trim().min(1).max(200),
   description: z.string().max(2000).optional(),
   date: DateKeySchema,
   time: TimeSchema.optional(),
-  categoryId: z.string().nullable(),
+  categoryId: IdSchema.nullable(),
   priority: PrioritySchema,
   completedAt: z.iso.datetime().nullable(),
   focusSeconds: z.number().int().nonnegative().default(0),
