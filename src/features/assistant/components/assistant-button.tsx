@@ -151,6 +151,10 @@ export function AssistantButton({ title = "Orbit AI", placeholder, onSubmit }: A
                 </div>
               </div>
               {error && <p className="mt-3 text-sm font-medium text-rose-500">{error}</p>}
+              <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+                Para entender o pedido, o texto e os itens desta tela (nomes, datas e valores) são enviados ao
+                Google Gemini.
+              </p>
             </>
           )}
         </div>

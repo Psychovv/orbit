@@ -113,7 +113,8 @@ Importações usam `external_id` (único). Lançamentos que o usuário “dispen
 - Chave só no servidor: `GEMINI_API_KEY`.
 - Entrada: Route Handlers de parse de voz/texto (`/api/tasks/parse-voice`, `/api/finance/parse-voice`).
 - Se o modelo falhar ou o pedido for trivial, há **fallback local** em `features/assistant/domain/local-commands.ts` (determinístico).
-- Rate limit em memória por IP: `src/server/rate-limit.ts` (por instância; em multi-instância Vercel não é compartilhado).
+- Rate limit por usuário (por minuto e por dia), num contador no banco compartilhado entre instâncias: `src/server/rate-limit.ts` e `src/server/assistant-limits.ts`.
+- Os dados enviados (texto + itens da tela) saem para o Google: em produção use chave paga, ver `documents/env-setup.md`.
 
 ## Backup
 

@@ -55,6 +55,8 @@ NEXT_PUBLIC_DATA_SOURCE=local
 GEMINI_API_KEY="AIza..."
 ```
 
+> **Privacidade:** cada pedido envia ao Google o texto digitado e os itens da tela (títulos de tarefas, nomes de hábitos, descrições e valores de lançamentos). Na camada **gratuita** da API, o Google pode usar esse conteúdo para melhorar os produtos dele, inclusive com revisão humana. Em produção, com dados de outras pessoas, use uma chave com **faturamento ativado** (camada paga), em que os dados não são usados para treino. O app avisa isso na janela da Orbit AI.
+
 ### Autenticação (modo `http`)
 
 | Variável | Obrigatória no `http` | Descrição |
