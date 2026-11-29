@@ -1,11 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { useActionState, useState } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 import { signupAction, type SignupState } from './actions'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { OrbitMark } from '@/shared/ui/orbit-mark'
+import { clearClientData } from '@/shared/lib/client-session'
 import { GoogleButton, OrDivider } from '@/app/login/google-button'
 
 const initialState: SignupState = {}
@@ -17,6 +18,9 @@ export function SignupForm({ requiresInvite, googleEnabled, error }: {
   error?: string
 }) {
   const [state, formAction, isPending] = useActionState(signupAction, initialState)
+
+  // Chegou aqui sem passar pelo "Sair" (sessão expirada, Voltar): não deixa dados da conta anterior na aba.
+  useEffect(() => clearClientData(), [])
   const [invite, setInvite] = useState('')
   const [inviteMissing, setInviteMissing] = useState(false)
   const googleHref = '/api/auth/google?mode=signup'

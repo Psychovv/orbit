@@ -1,17 +1,21 @@
 'use client'
 
 import Link from 'next/link'
-import { useActionState } from 'react'
+import { useActionState, useEffect } from 'react'
 import { loginAction, type LoginState } from './actions'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { OrbitMark } from '@/shared/ui/orbit-mark'
+import { clearClientData } from '@/shared/lib/client-session'
 import { GoogleButton, OrDivider } from './google-button'
 
 const initialState: LoginState = {}
 
 export function LoginForm({ googleEnabled, error }: { googleEnabled: boolean; error?: string }) {
   const [state, formAction, isPending] = useActionState(loginAction, initialState)
+
+  // Chegou aqui sem passar pelo "Sair" (sessão expirada, Voltar): não deixa dados da conta anterior na aba.
+  useEffect(() => clearClientData(), [])
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#090812] text-white">
