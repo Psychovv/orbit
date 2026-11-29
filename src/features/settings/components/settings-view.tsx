@@ -3,7 +3,6 @@
 import React, { useRef, useState } from "react";
 import { ChevronRight, Database, Download, Landmark, LogOut, Palette, RotateCcw, ShieldAlert, ShieldCheck, Trash2, Upload, User } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { dataSource, resetLocalData } from "@/config/data-source";
 import { BankConnectionsPanel } from "@/features/finance/components/bank-connections-panel";
@@ -15,11 +14,11 @@ import {
 } from "@/features/settings/data/backup";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { toast } from "@/shared/ui/toast";
+import { leaveToLogin } from "@/shared/lib/client-session";
 
 export function SettingsView({ isAdmin = false }: { isAdmin?: boolean }) {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const router = useRouter();
   const [busy, setBusy] = useState<"export" | "import" | "logout-all" | "delete" | null>(null);
 
   const handleLogoutAll = async () => {
@@ -28,7 +27,7 @@ export function SettingsView({ isAdmin = false }: { isAdmin?: boolean }) {
     try {
       const res = await fetch("/api/auth/logout-all", { method: "POST" });
       if (!res.ok) throw new Error("Não foi possível encerrar as sessões.");
-      router.push("/login");
+      leaveToLogin();
     } catch (error) {
       toast({ message: "Falha ao sair", description: error instanceof Error ? error.message : "Tente novamente." });
       setBusy(null);
@@ -52,8 +51,7 @@ export function SettingsView({ isAdmin = false }: { isAdmin?: boolean }) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
         throw new Error(body?.error ?? "Não foi possível excluir a conta.");
       }
-      queryClient.clear();
-      router.push("/login");
+      leaveToLogin();
     } catch (error) {
       toast({ message: "Falha ao excluir", description: error instanceof Error ? error.message : "Tente novamente." });
       setBusy(null);
