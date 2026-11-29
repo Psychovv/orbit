@@ -1,13 +1,5 @@
 import type { BankAccount, BankConnection, BankSyncResult, CardBill } from "../domain/bank.schema";
-
-async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `HTTP ${res.status}`);
-  }
-  return res.status === 204 ? (undefined as T) : res.json();
-}
+import { fetchJson } from "@/shared/lib/http";
 
 export const bankApi = {
   listConnections: () => fetchJson<BankConnection[]>("/api/finance/bank/connections"),

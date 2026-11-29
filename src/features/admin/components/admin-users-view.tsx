@@ -9,6 +9,7 @@ import type { AdminUser, AdminUsersPayload } from "../domain/admin.types";
 import { AdminOverviewSection } from "./admin-overview";
 import { ConfirmDeleteDialog } from "./confirm-delete-dialog";
 import { UserDetailDialog } from "./user-detail-dialog";
+import { apiFetch } from "@/shared/lib/http";
 
 const PAGE_SIZE = 20;
 
@@ -32,11 +33,8 @@ const SORTS: { value: Sort; label: string }[] = [
 
 const dataVolume = (u: AdminUser) => u.tasks + u.habits + u.transactions;
 
-async function call(url: string, init?: RequestInit): Promise<Response> {
-  const res = await fetch(url, init);
-  if (res.ok) return res;
-  const body = (await res.json().catch(() => null)) as { error?: string } | null;
-  throw new Error(body?.error ?? "Tente novamente.");
+function call(url: string, init?: RequestInit): Promise<Response> {
+  return apiFetch(url, init, "Tente novamente.");
 }
 
 function fail(message: string, error: unknown) {

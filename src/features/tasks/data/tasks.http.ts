@@ -1,14 +1,6 @@
 import type { TasksRepository, TaskCategoriesRepository } from "./tasks.repository";
 import type { DateRange } from "@/shared/lib/date-utils";
-
-async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `HTTP ${res.status}`);
-  }
-  return res.json();
-}
+import { apiFetch, fetchJson } from "@/shared/lib/http";
 
 export function createHttpTasksRepository(): TasksRepository {
   return {
@@ -35,13 +27,7 @@ export function createHttpTasksRepository(): TasksRepository {
       });
     },
     async remove(id) {
-      const res = await fetch(`/api/tasks/crud/${id}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
-      }
+      await apiFetch(`/api/tasks/crud/${id}`, { method: "DELETE" });
     },
     async restore(task) {
       return fetchJson(`/api/tasks/crud/${task.id}`, {
@@ -73,13 +59,7 @@ export function createHttpTaskCategoriesRepository(): TaskCategoriesRepository {
       });
     },
     async remove(id) {
-      const res = await fetch(`/api/tasks/categories/${id}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
-      }
+      await apiFetch(`/api/tasks/categories/${id}`, { method: "DELETE" });
     },
   };
 }

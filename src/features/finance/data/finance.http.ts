@@ -1,14 +1,6 @@
 import type { TransactionsRepository, FinanceCategoriesRepository } from "./finance.repository";
 import type { DateRange } from "@/shared/lib/date-utils";
-
-async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `HTTP ${res.status}`);
-  }
-  return res.json();
-}
+import { apiFetch, fetchJson } from "@/shared/lib/http";
 
 export function createHttpTransactionsRepository(): TransactionsRepository {
   return {
@@ -35,13 +27,7 @@ export function createHttpTransactionsRepository(): TransactionsRepository {
       });
     },
     async remove(id) {
-      const res = await fetch(`/api/finance/crud/${id}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
-      }
+      await apiFetch(`/api/finance/crud/${id}`, { method: "DELETE" });
     },
     async restore(transaction) {
       return fetchJson(`/api/finance/crud/${transaction.id}`, {
@@ -73,13 +59,7 @@ export function createHttpFinanceCategoriesRepository(): FinanceCategoriesReposi
       });
     },
     async remove(id) {
-      const res = await fetch(`/api/finance/categories/${id}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
-      }
+      await apiFetch(`/api/finance/categories/${id}`, { method: "DELETE" });
     },
   };
 }

@@ -1,15 +1,6 @@
 import type { DateRange } from "@/shared/lib/date-utils";
 import type { HabitCheckinsRepository, HabitsRepository } from "./habits.repository";
-
-async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `HTTP ${res.status}`);
-  }
-  if (res.status === 204) return null as T;
-  return res.json();
-}
+import { apiFetch, fetchJson } from "@/shared/lib/http";
 
 export function createHttpHabitsRepository(): HabitsRepository {
   return {
@@ -34,11 +25,7 @@ export function createHttpHabitsRepository(): HabitsRepository {
       });
     },
     async remove(id) {
-      const res = await fetch(`/api/habits/${id}`, { method: "DELETE" });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
-      }
+      await apiFetch(`/api/habits/${id}`, { method: "DELETE" });
     },
   };
 }

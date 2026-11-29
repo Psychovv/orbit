@@ -12,6 +12,7 @@ import {
 } from "../domain/actions";
 import { ASSISTANT_SOURCE_HEADER, type AssistantSource } from "../domain/source";
 import { toast } from "@/shared/ui/toast";
+import { leaveToLogin } from "@/shared/lib/client-session";
 
 export class AssistantError extends Error {}
 
@@ -48,6 +49,10 @@ async function post<S extends z.ZodType>(
     throw new AssistantError("Sem conexão com o servidor.");
   }
 
+  if (response.status === 401) {
+    leaveToLogin();
+    throw new AssistantError("Sua sessão expirou. Entre de novo.");
+  }
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new AssistantError(payload?.error ?? "Não foi possível processar o pedido.");

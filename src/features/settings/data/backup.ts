@@ -4,6 +4,7 @@ import { HABITS_STORAGE_KEYS } from "@/features/habits/data/habits.local";
 import { PROFILE_STORAGE_KEYS } from "@/features/profile/data/profile.local";
 import { TASKS_STORAGE_KEYS } from "@/features/tasks/data/tasks.local";
 import { nowIso } from "@/shared/lib/id";
+import { apiFetch, jsonBody } from "@/shared/lib/http";
 import { writeJson } from "@/shared/lib/local-store";
 import {
   BACKUP_VERSION,
@@ -75,15 +76,7 @@ export async function restoreOrbitBackup(raw: unknown): Promise<OrbitBackup> {
     return backup;
   }
 
-  const res = await fetch("/api/backup", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(backup),
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `HTTP ${res.status}`);
-  }
+  await apiFetch("/api/backup", jsonBody("POST", backup));
   return backup;
 }
 
