@@ -1,13 +1,24 @@
 import { db } from '../index';
 import { transactions, financeCategories, recurringTransactions, OWNER_USER_ID } from '../schema';
 import { eq, and, gte, lte } from 'drizzle-orm';
-import type { TransactionsRepository, FinanceCategoriesRepository } from '@/features/finance/data/finance.repository';
-import type { Transaction, CreateTransactionInput, UpdateTransactionInput, FinanceCategory, CreateFinanceCategoryInput, UpdateFinanceCategoryInput } from '@/features/finance/domain/finance.schema';
+import type { TransactionsRepository, FinanceCategoriesRepository, RecurringTransactionsRepository } from '@/features/finance/data/finance.repository';
+import type { Transaction, CreateTransactionInput, UpdateTransactionInput, FinanceCategory, CreateFinanceCategoryInput, UpdateFinanceCategoryInput, RecurringTransaction } from '@/features/finance/domain/finance.schema';
+import { RecurringTransactionSchema } from '@/features/finance/domain/finance.schema';
 import { createId, nowIso } from '@/shared/lib/id';
 import { omitUserId } from './omit-user-id';
 import { dismissExternalTransaction, undismissExternalTransaction } from './bank.server';
 
 type TransactionRow = typeof transactions.$inferSelect;
+
+/** Categoria de outro usuário (ou inexistente) vira "sem categoria". */
+async function ownFinanceCategoryId(userId: string, id: string | null | undefined): Promise<string | null> {
+  if (!id) return null;
+  const [row] = await db
+    .select({ id: financeCategories.id })
+    .from(financeCategories)
+    .where(and(eq(financeCategories.id, id), eq(financeCategories.userId, userId)));
+  return row ? id : null;
+}
 
 function toTransaction(t: TransactionRow): Transaction {
   const { externalId, notes, institution, countsInBalance, pending, recurringId, ...rest } = omitUserId(t);
@@ -28,15 +39,7 @@ export function createServerTransactionsRepository(userId: string): Transactions
   const byId = (id: string) => and(eq(transactions.id, id), own);
   /** Só o dono importa do banco (Pluggy); os campos de importação não vêm de outros usuários. */
   const isOwner = userId === OWNER_USER_ID;
-  /** Categoria de outro usuário (ou inexistente) vira "sem categoria". */
-  const ownCategoryId = async (id: string | null | undefined): Promise<string | null> => {
-    if (!id) return null;
-    const [row] = await db
-      .select({ id: financeCategories.id })
-      .from(financeCategories)
-      .where(and(eq(financeCategories.id, id), eq(financeCategories.userId, userId)));
-    return row ? id : null;
-  };
+  const ownCategoryId = (id: string | null | undefined) => ownFinanceCategoryId(userId, id);
   /** Lançamento fixo de outro usuário (ou inexistente) não é vinculado. */
   const ownRecurringId = async (id: string | null | undefined): Promise<string | undefined> => {
     if (!id) return undefined;
@@ -193,3 +196,69 @@ export function createServerFinanceCategoriesRepository(userId: string): Finance
   };
 }
 
+
+function toRecurringTransaction(row: typeof recurringTransactions.$inferSelect): RecurringTransaction {
+  const { endMonth, ...rest } = omitUserId(row);
+  return { ...rest, categoryId: rest.categoryId ?? null, ...(endMonth != null ? { endMonth } : {}) };
+}
+
+export class RecurringTransactionNotFoundError extends Error {
+  constructor(id: string) {
+    super(`Recurring transaction ${id} not found`);
+  }
+}
+
+export function createServerRecurringTransactionsRepository(userId: string): RecurringTransactionsRepository {
+  const own = eq(recurringTransactions.userId, userId);
+  const byId = (id: string) => and(eq(recurringTransactions.id, id), own);
+
+  return {
+    async list() {
+      const rows = await db.select().from(recurringTransactions).where(own);
+      return rows.map(toRecurringTransaction);
+    },
+
+    async create(input) {
+      const now = nowIso();
+      const recurring: RecurringTransaction = {
+        ...input,
+        categoryId: await ownFinanceCategoryId(userId, input.categoryId),
+        id: createId(),
+        createdAt: now,
+        updatedAt: now,
+      };
+      await db.insert(recurringTransactions).values({ ...recurring, userId, endMonth: recurring.endMonth ?? null });
+      return recurring;
+    },
+
+    async update(id, patch) {
+      const [current] = await db.select().from(recurringTransactions).where(byId(id));
+      if (!current) throw new RecurringTransactionNotFoundError(id);
+
+      const next = {
+        ...toRecurringTransaction(current),
+        ...patch,
+        ...(patch.categoryId !== undefined ? { categoryId: await ownFinanceCategoryId(userId, patch.categoryId) } : {}),
+        endMonth: patch.endMonth === null ? undefined : (patch.endMonth ?? current.endMonth ?? undefined),
+        updatedAt: nowIso(),
+      };
+      // Revalida a combinação final (ex.: mês final antes do novo mês inicial).
+      const updated = RecurringTransactionSchema.parse(next);
+      await db
+        .update(recurringTransactions)
+        .set({ ...updated, endMonth: updated.endMonth ?? null })
+        .where(byId(id));
+      return updated;
+    },
+
+    async remove(id) {
+      await db.transaction(async (tx) => {
+        await tx.delete(recurringTransactions).where(byId(id));
+        await tx
+          .update(transactions)
+          .set({ recurringId: null, updatedAt: nowIso() })
+          .where(and(eq(transactions.recurringId, id), eq(transactions.userId, userId)));
+      });
+    },
+  };
+}

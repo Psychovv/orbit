@@ -1,6 +1,10 @@
-import type { TransactionsRepository, FinanceCategoriesRepository } from "./finance.repository";
+import type {
+  FinanceCategoriesRepository,
+  RecurringTransactionsRepository,
+  TransactionsRepository,
+} from "./finance.repository";
 import type { DateRange } from "@/shared/lib/date-utils";
-import { apiFetch, fetchJson } from "@/shared/lib/http";
+import { apiFetch, fetchJson, jsonBody } from "@/shared/lib/http";
 
 export function createHttpTransactionsRepository(): TransactionsRepository {
   return {
@@ -60,6 +64,17 @@ export function createHttpFinanceCategoriesRepository(): FinanceCategoriesReposi
     },
     async remove(id) {
       await apiFetch(`/api/finance/categories/${id}`, { method: "DELETE" });
+    },
+  };
+}
+
+export function createHttpRecurringTransactionsRepository(): RecurringTransactionsRepository {
+  return {
+    list: () => fetchJson("/api/finance/recurring"),
+    create: (input) => fetchJson("/api/finance/recurring", jsonBody("POST", input)),
+    update: (id, patch) => fetchJson(`/api/finance/recurring/${encodeURIComponent(id)}`, jsonBody("PATCH", patch)),
+    async remove(id) {
+      await apiFetch(`/api/finance/recurring/${encodeURIComponent(id)}`, { method: "DELETE" });
     },
   };
 }
