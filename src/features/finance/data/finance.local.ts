@@ -3,22 +3,33 @@ import { createId, nowIso } from "@/shared/lib/id";
 import { loadVersionedList, withStoreLock, writeJson } from "@/shared/lib/local-store";
 import {
   CreateFinanceCategorySchema,
+  CreateRecurringTransactionSchema,
   CreateTransactionSchema,
   FinanceCategorySchema,
+  RecurringTransactionSchema,
   TransactionSchema,
   UpdateFinanceCategorySchema,
+  UpdateRecurringTransactionSchema,
   UpdateTransactionSchema,
   type FinanceCategory,
+  type RecurringTransaction,
   type Transaction,
 } from "../domain/finance.schema";
 import { toCents } from "../domain/money";
-import type { FinanceCategoriesRepository, TransactionsRepository } from "./finance.repository";
+import type {
+  FinanceCategoriesRepository,
+  RecurringTransactionsRepository,
+  TransactionsRepository,
+} from "./finance.repository";
 
 export const FINANCE_STORAGE_KEYS = {
   transactions: "orbit_transactions_v2",
   categories: "orbit_finance_categories_v2",
   legacyTransactions: "orbit_transactions_v1",
   legacyCategories: "orbit_finance_categories_v1",
+  recurring: "orbit_recurring_transactions_v1",
+  /** Lançamentos fixos não existiam no formato antigo; a chave só satisfaz `loadVersionedList`. */
+  legacyRecurring: "orbit_recurring_transactions_v0",
 } as const;
 
 /** Converte uma transação do formato v1 (`amount` em reais, sem timestamps). */
@@ -74,6 +85,15 @@ const loadCategories = () =>
     schema: FinanceCategorySchema,
     migrate: migrateLegacyFinanceCategory,
     seed: async () => (await import("./demo-data")).DEMO_FINANCE_CATEGORIES,
+  });
+
+const loadRecurring = () =>
+  loadVersionedList({
+    key: FINANCE_STORAGE_KEYS.recurring,
+    legacyKey: FINANCE_STORAGE_KEYS.legacyRecurring,
+    schema: RecurringTransactionSchema,
+    migrate: () => null,
+    seed: async () => (await import("./demo-data")).DEMO_RECURRING_TRANSACTIONS,
   });
 
 export function createLocalTransactionsRepository(): TransactionsRepository {
@@ -170,6 +190,59 @@ export function createLocalFinanceCategoriesRepository(): FinanceCategoriesRepos
         writeJson(
           FINANCE_STORAGE_KEYS.transactions,
           txs.map((tx) => (tx.categoryId === id ? { ...tx, categoryId: null, updatedAt: nowIso() } : tx))
+        );
+      }),
+  };
+}
+
+export function createLocalRecurringTransactionsRepository(): RecurringTransactionsRepository {
+  return {
+    list: () => withStoreLock(loadRecurring),
+
+    create: (input) =>
+      withStoreLock(async () => {
+        const now = nowIso();
+        const recurring: RecurringTransaction = {
+          ...CreateRecurringTransactionSchema.parse(input),
+          id: createId(),
+          createdAt: now,
+          updatedAt: now,
+        };
+        writeJson(FINANCE_STORAGE_KEYS.recurring, [...(await loadRecurring()), recurring]);
+        return recurring;
+      }),
+
+    update: (id, patch) =>
+      withStoreLock(async () => {
+        const data = UpdateRecurringTransactionSchema.parse(patch);
+        const recurrings = await loadRecurring();
+        const current = recurrings.find((r) => r.id === id);
+        if (!current) throw new Error(`Recurring transaction ${id} not found`);
+        const next: Record<string, unknown> = { ...current, ...data, updatedAt: nowIso() };
+        if (next.endMonth == null) delete next.endMonth;
+        const updated = RecurringTransactionSchema.parse(next);
+        writeJson(
+          FINANCE_STORAGE_KEYS.recurring,
+          recurrings.map((r) => (r.id === id ? updated : r))
+        );
+        return updated;
+      }),
+
+    remove: (id) =>
+      withStoreLock(async () => {
+        writeJson(
+          FINANCE_STORAGE_KEYS.recurring,
+          (await loadRecurring()).filter((r) => r.id !== id)
+        );
+        const txs = await loadTransactions();
+        writeJson(
+          FINANCE_STORAGE_KEYS.transactions,
+          txs.map((tx) => {
+            if (tx.recurringId !== id) return tx;
+            const unlinked: Transaction = { ...tx, updatedAt: nowIso() };
+            delete unlinked.recurringId;
+            return unlinked;
+          })
         );
       }),
   };

@@ -1,4 +1,4 @@
-import type { FinanceCategory, Transaction } from "../domain/finance.schema";
+import type { FinanceCategory, RecurringTransaction, Transaction } from "../domain/finance.schema";
 
 export const DEMO_FINANCE_CATEGORIES: FinanceCategory[] = [
   {
@@ -315,4 +315,45 @@ export const DEMO_TRANSACTIONS: Transaction[] = [
     createdAt: "2026-10-06T12:00:00.000Z",
     updatedAt: "2026-10-06T12:00:00.000Z"
   }
+];
+
+const DEMO_RECURRING_CREATED_AT = "2026-08-01T12:00:00.000Z";
+
+export const DEMO_RECURRING_TRANSACTIONS: RecurringTransaction[] = [
+  {
+    id: "rec-salario",
+    description: "Salário",
+    amountCents: 650000,
+    type: "income",
+    categoryId: "salario",
+    paymentMethod: "transferencia",
+    dayOfMonth: 5,
+    startMonth: "2026-08",
+    createdAt: DEMO_RECURRING_CREATED_AT,
+    updatedAt: DEMO_RECURRING_CREATED_AT,
+  },
+  {
+    id: "rec-aluguel",
+    description: "Aluguel",
+    amountCents: 160000,
+    type: "expense",
+    categoryId: "moradia",
+    paymentMethod: "boleto",
+    dayOfMonth: 10,
+    startMonth: "2026-08",
+    createdAt: DEMO_RECURRING_CREATED_AT,
+    updatedAt: DEMO_RECURRING_CREATED_AT,
+  },
+  {
+    id: "rec-streaming",
+    description: "Streaming",
+    amountCents: 5590,
+    type: "expense",
+    categoryId: "lazer",
+    paymentMethod: "cartao",
+    dayOfMonth: 20,
+    startMonth: "2026-08",
+    createdAt: DEMO_RECURRING_CREATED_AT,
+    updatedAt: DEMO_RECURRING_CREATED_AT,
+  },
 ];

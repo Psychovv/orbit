@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createLocalFinanceCategoriesRepository,
+  createLocalRecurringTransactionsRepository,
   createLocalTransactionsRepository,
   FINANCE_STORAGE_KEYS,
   migrateLegacyFinanceCategory,
@@ -138,5 +139,61 @@ describe("local finance categories repository", () => {
 
     expect(await categories.list()).toEqual([]);
     expect((await transactions.list()).find((item) => item.id === tx.id)?.categoryId).toBeNull();
+  });
+});
+
+describe("local recurring transactions repository", () => {
+  beforeEach(() => {
+    const store = installLocalStorage();
+    store.set(FINANCE_STORAGE_KEYS.recurring, "[]");
+    store.set(FINANCE_STORAGE_KEYS.transactions, "[]");
+  });
+
+  it("creates, updates and clears the end month", async () => {
+    const repo = createLocalRecurringTransactionsRepository();
+    const created = await repo.create({
+      description: "Academia",
+      amountCents: 9900,
+      type: "expense",
+      categoryId: null,
+      paymentMethod: "cartao",
+      dayOfMonth: 15,
+      startMonth: "2026-12",
+      endMonth: "2027-06",
+    });
+    const updated = await repo.update(created.id, { amountCents: 11900, endMonth: null });
+    expect(updated).toMatchObject({ amountCents: 11900, dayOfMonth: 15 });
+    expect(updated.endMonth).toBeUndefined();
+    expect(await repo.list()).toHaveLength(1);
+  });
+
+  it("keeps launched transactions but unlinks them when the fixed entry is removed", async () => {
+    const recurring = createLocalRecurringTransactionsRepository();
+    const transactions = createLocalTransactionsRepository();
+    const fixed = await recurring.create({
+      description: "Aluguel",
+      amountCents: 150000,
+      type: "expense",
+      categoryId: null,
+      paymentMethod: "boleto",
+      dayOfMonth: 10,
+      startMonth: "2026-12",
+    });
+    await transactions.create({
+      description: "Aluguel",
+      amountCents: 150000,
+      type: "expense",
+      categoryId: null,
+      paymentMethod: "boleto",
+      date: "2026-12-10",
+      recurringId: fixed.id,
+    });
+
+    await recurring.remove(fixed.id);
+
+    expect(await recurring.list()).toEqual([]);
+    const [tx] = await transactions.list();
+    expect(tx.description).toBe("Aluguel");
+    expect(tx.recurringId).toBeUndefined();
   });
 });
