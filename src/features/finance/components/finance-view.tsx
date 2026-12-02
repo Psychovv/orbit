@@ -25,6 +25,8 @@ import { SpendingBreakdown } from "./spending-breakdown";
 import { TransactionsTable } from "./transactions-table";
 import { AddTransactionModal, type TransactionFormDefaults } from "./add-transaction-modal";
 import { ManageFinanceCategoriesModal } from "./manage-finance-categories-modal";
+import { ManageRecurringModal } from "./manage-recurring-modal";
+import { RecurringPanel } from "./recurring-panel";
 import { AssistantButton } from "@/features/assistant/components/assistant-button";
 import { useAssistantAnswer } from "@/features/assistant/components/assistant-answer-dialog";
 import { useAssistantReview } from "@/features/assistant/components/assistant-review-dialog";
@@ -40,7 +42,7 @@ import {
   parseYearMonthKey,
   todayKey,
 } from "@/shared/lib/date-utils";
-import { Plus, Wallet, ShieldCheck, AlertTriangle, SlidersHorizontal } from "lucide-react";
+import { Plus, Wallet, ShieldCheck, AlertTriangle, SlidersHorizontal, Repeat } from "lucide-react";
 
 const TREND_MONTHS = 6;
 
@@ -52,6 +54,7 @@ export function FinanceView() {
   const { monthKey, isCurrentMonth, setMonthKey } = useFinanceViewState();
   const [draft, setDraft] = useState<TransactionDraft | null>(null);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
+  const [isRecurringOpen, setIsRecurringOpen] = useState(false);
   const review = useAssistantReview();
   const answer = useAssistantAnswer();
 
@@ -162,6 +165,15 @@ export function FinanceView() {
             <SlidersHorizontal className="w-3.5 h-3.5 text-zinc-400" />
             <span className="hidden sm:inline">Categorias</span>
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsRecurringOpen(true)}
+            className="h-9.5 text-xs text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100"
+          >
+            <Repeat className="w-3.5 h-3.5 text-zinc-400" />
+            <span className="hidden sm:inline">Fixos</span>
+          </Button>
           <AssistantButton
             title="Orbit AI - Finanças"
             placeholder="Ex: Gastei 45 no McDonald's no cartão..."
@@ -203,6 +215,14 @@ export function FinanceView() {
         metrics={metrics}
         monthLabel={formatMonthYear(currentMonthDate).toLowerCase()}
         pace={pace ? { day: Number(todayKey().slice(8, 10)), days: Number(range.to.slice(8, 10)), ...pace } : null}
+      />
+
+      <RecurringPanel
+        monthKey={monthKey}
+        monthLabel={formatMonthYear(currentMonthDate).toLowerCase()}
+        savedCents={metrics.savedCents}
+        categories={categories}
+        onManage={() => setIsRecurringOpen(true)}
       />
 
       <MonthlyTrend points={trendPoints} activeMonthKey={monthKey} onSelectMonth={setMonthKey} />
@@ -247,6 +267,12 @@ export function FinanceView() {
         onCreate={(input) => createCategory.mutate(input)}
         onUpdate={(id, patch) => updateCategory.mutate({ id, patch })}
         onDelete={(id) => deleteCategory.mutate(id)}
+      />
+
+      <ManageRecurringModal
+        isOpen={isRecurringOpen}
+        onClose={() => setIsRecurringOpen(false)}
+        categories={categories}
       />
 
       {review.dialog}
