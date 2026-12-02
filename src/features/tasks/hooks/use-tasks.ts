@@ -2,6 +2,7 @@
 
 import {
   keepPreviousData,
+  type QueryClient,
   queryOptions,
   useMutation,
   useQuery,
@@ -21,6 +22,7 @@ import type {
   UpdateTaskInput,
 } from "../domain/task.schema";
 import { pausedFocusPatch } from "../domain/focus";
+import { nextOccurrenceInput } from "../domain/repeat";
 import { isCompleted } from "../domain/task.selectors";
 
 const TASKS = "tasks";
@@ -73,6 +75,38 @@ export function useCreateTask() {
   });
 }
 
+/**
+ * Cria a próxima ocorrência de uma tarefa repetida que acabou de ser concluída.
+ * A concluída deixa de repetir: desmarcar e concluir de novo não cria outra cópia.
+ */
+async function createNextOccurrence(queryClient: QueryClient, completed: Task) {
+  const input = nextOccurrenceInput(completed, todayKey());
+  if (!input || !completed.repeat) return;
+  const repeat = completed.repeat;
+  try {
+    const next = await repositories.tasks.create(input);
+    await repositories.tasks.update(completed.id, { repeat: null });
+    toast({
+      message: `Próxima em ${formatShortDate(next.date)}`,
+      description: completed.title,
+      action: {
+        label: "Desfazer",
+        onClick: () =>
+          void Promise.all([
+            repositories.tasks.remove(next.id),
+            repositories.tasks.update(completed.id, { repeat }),
+          ])
+            .catch((error) => toastMutationError("Não foi possível desfazer", error))
+            .finally(() => queryClient.invalidateQueries({ queryKey: [TASKS] })),
+      },
+    });
+  } catch (error) {
+    toastMutationError("Não foi possível criar a próxima ocorrência", error);
+  } finally {
+    await queryClient.invalidateQueries({ queryKey: [TASKS] });
+  }
+}
+
 export function useUpdateTask() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -93,6 +127,9 @@ export function useUpdateTask() {
           return next;
         })
       ),
+    onSuccess: (updated, { patch }) => {
+      if (patch.completedAt && updated.repeat) void createNextOccurrence(queryClient, updated);
+    },
     onError: (error, _vars, rollback) => {
       rollback?.();
       toastMutationError("Não foi possível atualizar a tarefa", error);
