@@ -37,6 +37,16 @@ describe("TaskCommandResponseSchema", () => {
     ]);
     expect(parsed.answer).toBe("Há 2 pendentes.");
   });
+
+  it("keeps a continuous repeat and drops an unknown one", () => {
+    const parsed = TaskCommandResponseSchema.parse({
+      create: [
+        { title: "Academia", date: "2026-12-07", repeat: "weekdays" },
+        { title: "Ler", repeat: "every-other-day" },
+      ],
+    });
+    expect(parsed.create.map((d) => d.repeat)).toEqual(["weekdays", undefined]);
+  });
 });
 
 describe("TaskCommandRequestSchema", () => {

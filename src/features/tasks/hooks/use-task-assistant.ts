@@ -97,7 +97,7 @@ export function useTaskAssistant({ onSingleDraft, review, showAnswer }: Options)
       return [{ task, patch, update: u }];
     });
     let drafts = result.create.flatMap((draft) => {
-      const { recurrence, ...baseDraft } = {
+      const { recurrence, repeat, ...baseDraft } = {
         ...draft,
         categoryId: draft.categoryId && categoryIds.has(draft.categoryId) ? draft.categoryId : undefined,
         date: draft.date ?? today,
@@ -105,7 +105,9 @@ export function useTaskAssistant({ onSingleDraft, review, showAnswer }: Options)
       const validRecurrence = recurrence?.pattern && recurrence?.count
         ? { pattern: recurrence.pattern, count: recurrence.count }
         : undefined;
-      return generateRecurrentTasks(baseDraft, validRecurrence);
+      // Cópias com total vencem a repetição contínua: as duas juntas duplicariam tarefas.
+      if (validRecurrence) return generateRecurrentTasks(baseDraft, validRecurrence);
+      return [repeat ? { ...baseDraft, repeat } : baseDraft];
     });
     let categoryDrafts = result.createCategories.filter(
       (c) => !categories.some((existing) => existing.name.toLowerCase() === c.name.toLowerCase())
@@ -199,6 +201,7 @@ export function useTaskAssistant({ onSingleDraft, review, showAnswer }: Options)
             date: draft.date ?? today,
             time: draft.time,
             categoryId: draft.categoryId ?? fallbackCategoryId,
+            repeat: "repeat" in draft ? draft.repeat : undefined,
             priority: "media",
           })
         )

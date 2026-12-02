@@ -6,7 +6,7 @@ import {
   HabitTypeSchema,
   WeekdaySchema,
 } from "@/features/habits/domain/habit.schema";
-import { PrioritySchema } from "@/features/tasks/domain/task.schema";
+import { PrioritySchema, TaskRepeatSchema } from "@/features/tasks/domain/task.schema";
 import { DateKeySchema, TimeSchema } from "@/shared/lib/schemas";
 
 export const ASSISTANT_TEXT_MAX = 500;
@@ -65,6 +65,8 @@ export const TaskDraftSchema = z.object({
   time: loose(TimeSchema),
   categoryId: loose(z.string().min(1)),
   recurrence: loose(RecurrenceSchema),
+  /** Repetição contínua, sem total ("toda segunda", "todo dia"). */
+  repeat: loose(TaskRepeatSchema),
 });
 export type TaskDraft = z.infer<typeof TaskDraftSchema>;
 
