@@ -29,6 +29,40 @@ describe("parseOrbitBackup", () => {
     expect(parsed.habitCheckins).toEqual([]);
   });
 
+  it("keeps fixed entries and defaults them for older backups", () => {
+    const recurring = {
+      id: "r1",
+      description: "Aluguel",
+      amountCents: 150000,
+      type: "expense",
+      categoryId: "f1",
+      paymentMethod: "boleto",
+      dayOfMonth: 10,
+      startMonth: "2026-01",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+    expect(parseOrbitBackup({ ...validBackup, recurringTransactions: [recurring] }).recurringTransactions).toHaveLength(1);
+    expect(parseOrbitBackup(validBackup).recurringTransactions).toEqual([]);
+  });
+
+  it("rejects a fixed entry that ends before it starts", () => {
+    const recurring = {
+      id: "r1",
+      description: "Curso",
+      amountCents: 1000,
+      type: "expense",
+      categoryId: null,
+      paymentMethod: "pix",
+      dayOfMonth: 1,
+      startMonth: "2026-05",
+      endMonth: "2026-04",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+    expect(() => parseOrbitBackup({ ...validBackup, recurringTransactions: [recurring] })).toThrow();
+  });
+
   it("rejects missing categories", () => {
     expect(() =>
       parseOrbitBackup({ ...validBackup, taskCategories: [] })

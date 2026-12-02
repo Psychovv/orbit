@@ -6,6 +6,7 @@ import {
   habits,
   OWNER_USER_ID,
   profiles,
+  recurringTransactions,
   taskCategories,
   tasks,
   transactions,
@@ -26,6 +27,8 @@ export async function replaceAllFromBackup(userId: string, backup: OrbitBackup):
   const ownTaskCategory = (id: string | null | undefined) => (id && taskCategoryIds.has(id) ? id : null);
   const ownFinanceCategory = (id: string | null | undefined) => (id && financeCategoryIds.has(id) ? id : null);
   const habitCheckinsToImport = backup.habitCheckins.filter((c) => habitIds.has(c.habitId));
+  const recurringIds = new Set(backup.recurringTransactions.map((r) => r.id));
+  const ownRecurring = (id: string | null | undefined) => (id && recurringIds.has(id) ? id : null);
 
   await db.transaction(async (tx) => {
     await tx.delete(habitCheckins).where(eq(habitCheckins.userId, userId));
@@ -33,6 +36,7 @@ export async function replaceAllFromBackup(userId: string, backup: OrbitBackup):
     await tx.delete(tasks).where(eq(tasks.userId, userId));
     await tx.delete(taskCategories).where(eq(taskCategories.userId, userId));
     await tx.delete(transactions).where(eq(transactions.userId, userId));
+    await tx.delete(recurringTransactions).where(eq(recurringTransactions.userId, userId));
     await tx.delete(financeCategories).where(eq(financeCategories.userId, userId));
     await tx.delete(profiles).where(eq(profiles.id, userId));
 
@@ -69,7 +73,19 @@ export async function replaceAllFromBackup(userId: string, backup: OrbitBackup):
           userId,
           categoryId: ownFinanceCategory(t.categoryId),
           notes: t.notes ?? null,
+          recurringId: ownRecurring(t.recurringId),
           ...(isOwner ? {} : { externalId: null, institution: null, pending: false }),
+        }))
+      );
+    }
+
+    if (backup.recurringTransactions.length) {
+      await tx.insert(recurringTransactions).values(
+        backup.recurringTransactions.map((r) => ({
+          ...r,
+          userId,
+          categoryId: ownFinanceCategory(r.categoryId),
+          endMonth: r.endMonth ?? null,
         }))
       );
     }
