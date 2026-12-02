@@ -9,7 +9,8 @@ import { TaskForm } from "./add-task-modal";
 import { Dialog } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
 import { formatLongDate } from "@/shared/lib/date-utils";
-import { Check, Clock, Pause, Pencil, Play } from "lucide-react";
+import { Check, Clock, Pause, Pencil, Play, Repeat } from "lucide-react";
+import { describeRepeat } from "../domain/repeat";
 
 interface TaskDetailDialogProps {
   task: Task | null;
@@ -132,6 +133,12 @@ function TaskDetailBody({
               <span className="inline-flex items-center gap-1 font-mono">
                 <Clock className="w-3.5 h-3.5" />
                 {task.time}
+              </span>
+            )}
+            {task.repeat && (
+              <span className="inline-flex items-center gap-1 text-brand dark:text-brand-soft">
+                <Repeat className="w-3.5 h-3.5" />
+                {describeRepeat(task.repeat, task.date)}
               </span>
             )}
             <span>Prioridade {PRIORITY_LABEL[task.priority]}</span>

@@ -7,7 +7,8 @@ import { formatFocusDuration } from "../domain/focus";
 import { isCompleted } from "../domain/task.selectors";
 import { useFocusElapsed, useFocusSession } from "../hooks/use-focus-session";
 import { useTaskDialogs } from "./task-dialogs";
-import { Check, Clock, Timer, Trash2 } from "lucide-react";
+import { Check, Clock, Repeat, Timer, Trash2 } from "lucide-react";
+import { describeRepeat } from "../domain/repeat";
 import { triggerCosmicCelebration } from "@/shared/effects/confetti";
 import { cn } from "@/shared/lib/utils";
 
@@ -133,6 +134,15 @@ export function TaskItem({ task, category, onToggleComplete, onDelete }: TaskIte
               <span className={cn(running && "text-brand dark:text-brand-soft")}>
                 {formatFocusDuration(elapsed)}
               </span>
+            </span>
+          )}
+          {task.repeat && (
+            <span
+              className="inline-flex items-center"
+              title={describeRepeat(task.repeat, task.date)}
+              aria-label={`Repete: ${describeRepeat(task.repeat, task.date)}`}
+            >
+              <Repeat className="w-3 h-3 text-brand/70" />
             </span>
           )}
           {task.time && (
