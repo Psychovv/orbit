@@ -7,6 +7,7 @@ import {
   filterByCategory,
   filterByQuery,
   groupByDate,
+  pendingOverdue,
 } from "./task.selectors";
 
 const base = {
@@ -49,5 +50,15 @@ describe("task selectors", () => {
     const counts = countByCategory(tasks);
     expect(counts.get("estudos")).toBe(1);
     expect(counts.size).toBe(2);
+  });
+
+  it("lists pending tasks before today, oldest first", () => {
+    const extra: Task = { ...base, id: "4", title: "Pagar conta", date: "2026-09-20", categoryId: null, completedAt: null };
+    const overdue = pendingOverdue([...tasks, extra], "2026-09-22");
+    expect(overdue.map((t) => t.id)).toEqual(["4", "1"]);
+  });
+
+  it("returns nothing when every past task is done", () => {
+    expect(pendingOverdue(tasks, "2026-09-21")).toEqual([]);
   });
 });

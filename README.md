@@ -10,6 +10,7 @@ Orbit é um aplicativo web de organização pessoal e planejamento financeiro, c
 - Categorias personalizáveis (criar, editar nome/ícone/cor e excluir).
 - Criação, conclusão e exclusão de tarefas por texto ou voz com a Orbit AI.
 - Sessão de foco e streak de conclusão.
+- Aviso de tarefas atrasadas (na tela de tarefas e no hub) com "Trazer para hoje" em um clique e opção de desfazer.
 
 ### Finanças
 

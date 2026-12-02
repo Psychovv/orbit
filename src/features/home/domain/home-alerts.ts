@@ -8,7 +8,11 @@ export interface HomeAlert {
   tone: HomeAlertTone;
   message: string;
   href: string;
+  /** Ação rápida que o hub mostra ao lado do alerta. */
+  action?: HomeAlertAction;
 }
+
+export type HomeAlertAction = "bring-overdue-to-today";
 
 export interface HabitsAlertInput {
   total: number;
@@ -43,6 +47,7 @@ export function buildHomeAlerts(input: {
             ? "1 tarefa atrasada — vale remarcar ou concluir."
             : `${tasks.overdue} tarefas atrasadas — vale remarcar ou concluir.`,
         href: "/tasks",
+        action: "bring-overdue-to-today",
       });
     } else if (tasks.pendingToday > 0) {
       alerts.push({

@@ -8,7 +8,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { repositories } from "@/config/data-source";
-import { formatShortDate, isInRange, type DateRange } from "@/shared/lib/date-utils";
+import { formatShortDate, isInRange, todayKey, type DateRange } from "@/shared/lib/date-utils";
 import { createId, nowIso } from "@/shared/lib/id";
 import { patchRangedLists, rangedListKey } from "@/shared/lib/query-cache";
 import { toast, toastMutationError } from "@/shared/ui/toast";
@@ -178,6 +178,63 @@ export function useMoveTask() {
       }
     );
   };
+}
+
+export interface TaskMove {
+  task: Task;
+  date: string;
+}
+
+/** Muda a data de várias tarefas de uma vez, com atualização otimista. */
+export function useRescheduleTasks() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (moves: TaskMove[]) => {
+      const results = await Promise.allSettled(
+        moves.map(({ task, date }) => repositories.tasks.update(task.id, { date }))
+      );
+      const failure = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
+      if (failure) throw failure.reason;
+    },
+    onMutate: (moves) =>
+      patchRangedLists<Task>(queryClient, TASKS, (tasks, range) => {
+        const movedIds = new Set(moves.map((m) => m.task.id));
+        const moved = moves
+          .filter((m) => !range || isInRange(m.date, range))
+          .map((m) => ({ ...m.task, date: m.date }));
+        return [...moved, ...tasks.filter((t) => !movedIds.has(t.id))];
+      }),
+    onError: (error, _moves, rollback) => {
+      rollback?.();
+      toastMutationError("Não foi possível remarcar as tarefas", error);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [TASKS] }),
+  });
+}
+
+/** Traz tarefas (normalmente as atrasadas) para hoje, com "Desfazer" que devolve cada uma à data original. */
+export function useBringTasksToToday() {
+  const reschedule = useRescheduleTasks();
+  const bring = (tasks: Task[]) => {
+    if (tasks.length === 0) return;
+    const today = todayKey();
+    reschedule.mutate(
+      tasks.map((task) => ({ task, date: today })),
+      {
+        onSuccess: () =>
+          toast({
+            tone: "success",
+            message:
+              tasks.length === 1 ? "1 tarefa trazida para hoje" : `${tasks.length} tarefas trazidas para hoje`,
+            action: {
+              label: "Desfazer",
+              onClick: () => reschedule.mutate(tasks.map((task) => ({ task: { ...task, date: today }, date: task.date }))),
+            },
+          }),
+      }
+    );
+  };
+  return { bring, isPending: reschedule.isPending };
 }
 
 export function useCreateTaskCategory() {

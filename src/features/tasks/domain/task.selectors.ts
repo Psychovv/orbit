@@ -46,3 +46,13 @@ export function countByCategory(tasks: Task[]): Map<string, number> {
 export function tasksOnDate(tasks: Task[], dateKey: string, includeCompleted = true): Task[] {
   return tasks.filter((task) => task.date === dateKey && (includeCompleted || !isCompleted(task)));
 }
+
+/** Quantos dias para trás o app procura tarefas atrasadas. */
+export const OVERDUE_LOOKBACK_DAYS = 60;
+
+/** Pendentes com data anterior a `today` (chaves `YYYY-MM-DD`), da mais antiga para a mais recente. */
+export function pendingOverdue(tasks: Task[], today: string): Task[] {
+  return tasks
+    .filter((task) => task.date < today && !isCompleted(task))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}

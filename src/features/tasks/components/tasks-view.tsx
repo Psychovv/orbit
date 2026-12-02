@@ -35,6 +35,7 @@ import { MonthCalendarView } from "./month-calendar-view";
 import { DayDetailModal } from "./day-detail-modal";
 import { TaskItem } from "./task-item";
 import { TaskStreakChart } from "./task-streak-chart";
+import { OverdueBanner } from "./overdue-banner";
 import { AssistantButton } from "@/features/assistant/components/assistant-button";
 import { useAssistantAnswer } from "@/features/assistant/components/assistant-answer-dialog";
 import { useAssistantReview } from "@/features/assistant/components/assistant-review-dialog";
@@ -264,6 +265,8 @@ export function TasksView() {
           className={pickerInputClass}
         />
       </PeriodNavigator>
+
+      <OverdueBanner />
 
       <TaskStreakChart categoryId={selectedCategoryId} />
 
