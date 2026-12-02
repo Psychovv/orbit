@@ -10,12 +10,14 @@ Orbit é um aplicativo web de organização pessoal e planejamento financeiro, c
 - Categorias personalizáveis (criar, editar nome/ícone/cor e excluir).
 - Criação, conclusão e exclusão de tarefas por texto ou voz com a Orbit AI.
 - Sessão de foco e streak de conclusão.
+- Tarefas que se repetem (todo dia, dias úteis, toda semana ou todo mês): ao concluir, a próxima já aparece no calendário. Também pela Orbit AI ("academia toda segunda").
 - Aviso de tarefas atrasadas (na tela de tarefas e no hub) com "Trazer para hoje" em um clique e opção de desfazer.
 
 ### Finanças
 
 - Saldo, receitas, despesas e taxa de economia do mês.
 - Teto de gastos por categoria, com barra de progresso.
+- Lançamentos fixos (aluguel, salário, assinaturas): aparecem no mês para lançar com um clique, um a um ou todos, com o saldo projetado do mês. Dá para criar em "Fixos" ou marcando "Repetir todo mês" numa transação nova.
 - Extrato com filtro por tipo, busca por descrição e método de pagamento (PIX, cartão, boleto e outros).
 - Lançamentos por texto ou voz com a Orbit AI.
 - Importação de extratos via Open Finance (MeuPluggy), só no modo `http`: conexões em Configurações, sincronização manual ou por webhook. Webhooks são administrados com `pnpm pluggy webhook:list | webhook:create <url> | webhook:update <id> | webhook:delete <id>`.
@@ -35,6 +37,7 @@ Orbit é um aplicativo web de organização pessoal e planejamento financeiro, c
 - Exportar / importar backup JSON em Configurações.
 - Sair de todos os dispositivos e excluir a conta com todos os dados (modo `http`), em Configurações.
 - Tema claro e escuro.
+- Hub com alertas do dia e resumo da semana (tarefas, hábitos e gastos contra os mesmos dias da semana anterior).
 - Rotas `/` (hub), `/tasks`, `/finance`, `/habits` e `/settings`. Visão, data, categoria e mês ficam na URL.
 
 ### Fontes de dados

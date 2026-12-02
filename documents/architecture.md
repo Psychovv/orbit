@@ -79,19 +79,19 @@ Comparação das credenciais do dono usa `timingSafeEqual` ([`src/server/auth.ts
 - Dev padrão (`.env.development`): `DATABASE_URL=file:local.db`.
 - Produção: Turso (`libsql://…`) + `DATABASE_AUTH_TOKEN`.
 - Schema: [`src/server/db/schema.ts`](../src/server/db/schema.ts).
-- Aplicar schema: `pnpm db:push` (também roda no `pnpm build` via `drizzle-kit push --force`).
+- Aplicar schema: `pnpm db:push`. O `pnpm build` também roda `drizzle-kit push`, sem `--force` (`scripts/db-push.mjs`): mudanças aditivas entram sozinhas, e uma que apagaria dados faz o build falhar para ser aplicada à mão.
 
 ### Tabelas principais
 
 | Grupo | Tabelas |
 |---|---|
-| Tarefas | `tasks`, `task_categories` |
-| Finanças manuais | `transactions`, `finance_categories` |
+| Tarefas | `tasks` (`repeat` guarda a regra de repetição), `task_categories` |
+| Finanças manuais | `transactions` (`recurring_id` aponta o lançamento fixo de origem), `finance_categories`, `recurring_transactions` |
 | Open Finance | `bank_connections`, `bank_accounts`, `card_bills`, `dismissed_bank_transactions` |
 | Hábitos | `habits`, `habit_checkins` |
 | Conta | `users`, `profiles` (id = id do usuário) |
 
-Tarefas, categorias, lançamentos, hábitos e check-ins têm `user_id` (default `owner`, para os dados de antes do multiusuário). Os repositórios server são criados por usuário (`createServerTasksRepository(userId)` etc.) e filtram toda leitura e escrita por ele; o restore usa `setWhere` para não sobrescrever id de outro usuário.
+Tarefas, categorias, lançamentos, lançamentos fixos, hábitos e check-ins têm `user_id` (default `owner`, para os dados de antes do multiusuário). Os repositórios server são criados por usuário (`createServerTasksRepository(userId)` etc.) e filtram toda leitura e escrita por ele; o restore usa `setWhere` para não sobrescrever id de outro usuário.
 
 Dinheiro no banco é **inteiro em centavos** (`amount_cents`, `balance_cents`, …). Datas de calendário são `YYYY-MM-DD` (sem timezone embutido).
 
