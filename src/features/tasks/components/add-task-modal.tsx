@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import type { CreateTaskInput, Priority, TaskCategory } from "../domain/task.schema";
+import type { CreateTaskInput, Priority, TaskCategory, TaskRepeat } from "../domain/task.schema";
+import { describeRepeat } from "../domain/repeat";
 import { WEEK_DAYS } from "../domain/week-days";
 import { Dialog } from "@/shared/ui/dialog";
 import { Input, Textarea } from "@/shared/ui/input";
@@ -17,7 +18,13 @@ export interface TaskFormDefaults {
   time?: string;
   categoryId?: string | null;
   priority?: Priority;
+  repeat?: TaskRepeat;
 }
+
+const REPEAT_OPTIONS: TaskRepeat[] = ["daily", "weekdays", "weekly", "monthly"];
+
+/** `none`: não repete; `copies`: cria N cópias agora (só na criação); o resto é repetição contínua. */
+type RepeatChoice = "none" | "copies" | TaskRepeat;
 
 interface AddTaskModalProps {
   isOpen: boolean;
@@ -51,9 +58,11 @@ export function AddTaskModal({ isOpen, onClose, categories, defaults, onSubmit }
             ...input,
             description: input.description ?? undefined,
             time: input.time ?? undefined,
+            repeat: input.repeat ?? undefined,
           })
         }
         submitLabel="Adicionar Tarefa"
+        allowCopies
       />
     </Dialog>
   );
@@ -66,6 +75,7 @@ export function TaskForm({
   onSubmit,
   submitLabel,
   allowEmptyCategory = false,
+  allowCopies = false,
 }: {
   categories: TaskCategory[];
   defaults: TaskFormDefaults;
@@ -77,10 +87,13 @@ export function TaskForm({
     time: string | null;
     categoryId: string | null;
     priority: Priority;
+    repeat: TaskRepeat | null;
     recurrence?: import("../domain/recurrence").Recurrence;
   }) => void;
   submitLabel: string;
   allowEmptyCategory?: boolean;
+  /** Oferece "criar cópias" (gera várias tarefas de uma vez); só faz sentido ao criar. */
+  allowCopies?: boolean;
 }) {
   const [title, setTitle] = useState(defaults.title ?? "");
   const [description, setDescription] = useState(defaults.description ?? "");
@@ -94,7 +107,7 @@ export function TaskForm({
   );
   const [priority, setPriority] = useState<Priority>(defaults.priority ?? "media");
   const [time, setTime] = useState(defaults.time ?? "");
-  const [isRecurring, setIsRecurring] = useState(false);
+  const [repeatChoice, setRepeatChoice] = useState<RepeatChoice>(defaults.repeat ?? "none");
   const [recurrencePattern, setRecurrencePattern] = useState<"daily" | "weekly" | "monthly">("daily");
   const [recurrenceCount, setRecurrenceCount] = useState(7);
 
@@ -116,7 +129,8 @@ export function TaskForm({
       time: time || null,
       categoryId,
       priority,
-      ...(isRecurring && { recurrence: { pattern: recurrencePattern, count: recurrenceCount } }),
+      repeat: repeatChoice === "none" || repeatChoice === "copies" ? null : repeatChoice,
+      ...(repeatChoice === "copies" && { recurrence: { pattern: recurrencePattern, count: recurrenceCount } }),
     });
     onClose();
   };
@@ -242,22 +256,37 @@ export function TaskForm({
         </div>
       </div>
 
-      {/* Recurrence */}
+      {/* Repeat */}
       <div className="space-y-2 pt-2 border-t border-zinc-100 dark:border-zinc-800/50">
-        <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-zinc-700 dark:text-zinc-300">
-          <input
-            type="checkbox"
-            checked={isRecurring}
-            onChange={(e) => setIsRecurring(e.target.checked)}
-            className="rounded border-zinc-300 text-brand focus:ring-brand"
-          />
-          Repetir tarefa
+        <label
+          htmlFor="task-repeat"
+          className="text-xs font-semibold text-zinc-600 dark:text-zinc-300 uppercase tracking-wider"
+        >
+          Repetir
         </label>
-        {isRecurring && (
+        <select
+          id="task-repeat"
+          value={repeatChoice}
+          onChange={(e) => setRepeatChoice(e.target.value as RepeatChoice)}
+          className="flex h-10 w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/40 px-3 text-sm text-zinc-900 dark:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/20"
+        >
+          <option value="none">Não repete</option>
+          {REPEAT_OPTIONS.map((option) => (
+            <option key={option} value={option}>
+              {describeRepeat(option, date)}
+            </option>
+          ))}
+          {allowCopies && <option value="copies">Criar cópias agora…</option>}
+        </select>
+        {repeatChoice !== "none" && repeatChoice !== "copies" && (
+          <p className="text-xs text-zinc-500">Ao concluir, a próxima já aparece no calendário.</p>
+        )}
+        {repeatChoice === "copies" && (
           <div className="flex items-center gap-3">
             <select
               value={recurrencePattern}
               onChange={(e) => setRecurrencePattern(e.target.value as "daily" | "weekly" | "monthly")}
+              aria-label="Intervalo das cópias"
               className="flex h-9 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5 text-sm"
             >
               <option value="daily">Diariamente</option>
@@ -272,6 +301,7 @@ export function TaskForm({
                 max="100"
                 value={recurrenceCount}
                 onChange={(e) => setRecurrenceCount(Number(e.target.value))}
+                aria-label="Quantidade de cópias"
                 className="w-16 h-9 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2 py-1.5 text-sm text-center"
               />
               vezes

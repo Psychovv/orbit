@@ -99,6 +99,7 @@ function TaskDetailBody({
             time: task.time,
             categoryId: task.categoryId,
             priority: task.priority,
+            repeat: task.repeat,
           }}
           onClose={() => setEditing(false)}
           onSubmit={(input) => {
@@ -109,6 +110,7 @@ function TaskDetailBody({
               time: input.time,
               categoryId: input.categoryId,
               priority: input.priority,
+              repeat: input.repeat,
             });
             setEditing(false);
           }}
