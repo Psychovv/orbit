@@ -9,6 +9,7 @@ import { formatBRL } from "@/features/finance/domain/money";
 import { useHabitsSummary } from "@/features/habits/hooks/use-habits-summary";
 import { useProfile, useUpdateProfile } from "@/features/profile/hooks/use-profile";
 import { HomeAlerts } from "@/features/home/components/home-alerts";
+import { WeeklySummaryCard } from "@/features/home/components/weekly-summary-card";
 import { GlowCard } from "@/shared/effects/glow-card";
 import { OrbitMark } from "@/shared/ui/orbit-mark";
 
@@ -59,6 +60,8 @@ export function HomeView() {
       </div>
 
       <HomeAlerts />
+
+      <WeeklySummaryCard />
 
       <div className="relative grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {MODULES.map((module) => {
