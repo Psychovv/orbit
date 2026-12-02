@@ -82,12 +82,14 @@ export function useUpdateTask() {
       patchRangedLists<Task>(queryClient, TASKS, (tasks) =>
         tasks.map((t) => {
           if (t.id !== id) return t;
-          const { description, time, ...rest } = patch;
+          const { description, time, repeat, ...rest } = patch;
           const next: Task = { ...t, ...rest };
           if (description === null) delete next.description;
           else if (description !== undefined) next.description = description;
           if (time === null) delete next.time;
           else if (time !== undefined) next.time = time;
+          if (repeat === null) delete next.repeat;
+          else if (repeat !== undefined) next.repeat = repeat;
           return next;
         })
       ),
