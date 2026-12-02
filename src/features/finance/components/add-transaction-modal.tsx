@@ -12,7 +12,7 @@ import { Dialog } from "@/shared/ui/dialog";
 import { Input, Textarea } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { todayKey } from "@/shared/lib/date-utils";
-import { ArrowDownRight, ArrowUpRight, Check, Plus } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check, Plus, Repeat } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 
 export interface TransactionFormDefaults {
@@ -33,7 +33,8 @@ interface AddTransactionModalProps {
   /** Identifica o formulário para remontar ao trocar de lançamento. */
   formKey?: string;
   mode?: "create" | "edit";
-  onSubmit: (input: CreateTransactionInput) => void;
+  /** `repeatMonthly` só existe na criação: também cadastra o lançamento como fixo. */
+  onSubmit: (input: CreateTransactionInput, options: { repeatMonthly: boolean }) => void;
 }
 
 const PAYMENT_OPTIONS: { id: PaymentMethod; label: string }[] = [
@@ -102,6 +103,7 @@ function AddTransactionForm({
   const [date, setDate] = useState(defaults.date ?? todayKey());
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(defaults.paymentMethod ?? "pix");
   const [notes, setNotes] = useState(defaults.notes ?? "");
+  const [repeatMonthly, setRepeatMonthly] = useState(false);
 
   const filteredCategories = categories.filter((c) => c.type === type);
 
@@ -123,7 +125,7 @@ function AddTransactionForm({
       date,
       paymentMethod,
       notes: notes.trim() || undefined,
-    });
+    }, { repeatMonthly: mode === "create" && repeatMonthly });
     onClose();
   };
 
@@ -262,6 +264,26 @@ function AddTransactionForm({
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
       />
+
+      {mode === "create" && (
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/40 dark:bg-zinc-900/30 px-3.5 py-3">
+          <input
+            type="checkbox"
+            checked={repeatMonthly}
+            onChange={(e) => setRepeatMonthly(e.target.checked)}
+            className="mt-0.5 h-4 w-4 cursor-pointer accent-brand"
+          />
+          <span className="text-sm">
+            <span className="flex items-center gap-1.5 font-semibold text-zinc-800 dark:text-zinc-100">
+              <Repeat className="h-3.5 w-3.5 text-brand" />
+              Repetir todo mês
+            </span>
+            <span className="block text-xs text-zinc-500">
+              Vira um lançamento fixo no dia {Number(date.slice(8, 10))}. Nos próximos meses ele aparece para lançar com um clique.
+            </span>
+          </span>
+        </label>
+      )}
 
       {/* Footer */}
       <div className="flex items-center justify-end gap-3 pt-3">

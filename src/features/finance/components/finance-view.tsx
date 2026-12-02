@@ -14,7 +14,8 @@ import {
   useUpdateFinanceCategory,
   useUpdateTransaction,
 } from "../hooks/use-finance";
-import type { Transaction } from "../domain/finance.schema";
+import type { CreateTransactionInput, Transaction } from "../domain/finance.schema";
+import { useCreateRecurringTransaction } from "../hooks/use-recurring-transactions";
 import { useFinanceViewState } from "../hooks/use-finance-view-state";
 import { useFinanceAssistant } from "../hooks/use-finance-assistant";
 import { AccountsOverview } from "./accounts-overview";
@@ -77,6 +78,21 @@ export function FinanceView() {
   const createCategory = useCreateFinanceCategory();
   const updateCategory = useUpdateFinanceCategory();
   const deleteCategory = useDeleteFinanceCategory();
+  const createRecurring = useCreateRecurringTransaction();
+  /** Cadastra o fixo a partir do formulário e lança a transação deste mês já ligada a ele. */
+  const createRecurringFromTransaction = (input: CreateTransactionInput) =>
+    createRecurring.mutate(
+      {
+        description: input.description,
+        amountCents: input.amountCents,
+        type: input.type,
+        categoryId: input.categoryId,
+        paymentMethod: input.paymentMethod,
+        dayOfMonth: Number(input.date.slice(8, 10)),
+        startMonth: input.date.slice(0, 7),
+      },
+      { onSuccess: (recurring) => createTransaction.mutate({ ...input, recurringId: recurring.id }) }
+    );
   const runAssistant = useFinanceAssistant({
     onSingleDraft: ({ amount, ...next }) =>
       setDraft({
@@ -248,12 +264,16 @@ export function FinanceView() {
         defaults={draft?.defaults ?? {}}
         formKey={draft?.mode === "edit" ? draft.transactionId : "create"}
         mode={draft?.mode ?? "create"}
-        onSubmit={(input) => {
+        onSubmit={(input, { repeatMonthly }) => {
           if (draft?.mode === "edit") {
             updateTransaction.mutate({
               id: draft.transactionId,
               patch: { ...input, notes: input.notes ?? null },
             });
+            return;
+          }
+          if (repeatMonthly) {
+            createRecurringFromTransaction(input);
             return;
           }
           createTransaction.mutate(input);
