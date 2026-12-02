@@ -73,9 +73,29 @@ export const transactions = sqliteTable('transactions', {
   countsInBalance: integer('counts_in_balance', { mode: 'boolean' }).notNull().default(true),
   /** Compra de cartão ainda na fatura aberta (status PENDING na Pluggy). */
   pending: integer('pending', { mode: 'boolean' }).notNull().default(false),
+  /** Lançamento fixo que gerou a transação. */
+  recurringId: text('recurring_id'),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 }, (t) => [index('transactions_user_id_idx').on(t.userId), uniqueIndex('transactions_external_id_unique').on(t.externalId)]);
+
+/** Lançamentos fixos (aluguel, salário, assinaturas): viram uma transação por mês quando o usuário lança. */
+export const recurringTransactions = sqliteTable('recurring_transactions', {
+  id: text('id').primaryKey(),
+  userId: userId(),
+  description: text('description').notNull(),
+  amountCents: integer('amount_cents').notNull(),
+  type: text('type', { enum: ['income', 'expense'] }).notNull(),
+  categoryId: text('category_id'),
+  paymentMethod: text('payment_method', { enum: ['pix', 'cartao', 'dinheiro', 'boleto', 'transferencia'] }).notNull(),
+  dayOfMonth: integer('day_of_month').notNull(),
+  /** YYYY-MM. */
+  startMonth: text('start_month').notNull(),
+  /** YYYY-MM, inclusive. Nulo = sem fim. */
+  endMonth: text('end_month'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+}, (t) => [index('recurring_transactions_user_id_idx').on(t.userId)]);
 
 /** Faturas de cartão importadas. O total é o da fatura fechada, não o saldo em aberto. */
 export const cardBills = sqliteTable('card_bills', {

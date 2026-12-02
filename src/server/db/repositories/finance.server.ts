@@ -1,5 +1,5 @@
 import { db } from '../index';
-import { transactions, financeCategories, OWNER_USER_ID } from '../schema';
+import { transactions, financeCategories, recurringTransactions, OWNER_USER_ID } from '../schema';
 import { eq, and, gte, lte } from 'drizzle-orm';
 import type { TransactionsRepository, FinanceCategoriesRepository } from '@/features/finance/data/finance.repository';
 import type { Transaction, CreateTransactionInput, UpdateTransactionInput, FinanceCategory, CreateFinanceCategoryInput, UpdateFinanceCategoryInput } from '@/features/finance/domain/finance.schema';
@@ -10,7 +10,7 @@ import { dismissExternalTransaction, undismissExternalTransaction } from './bank
 type TransactionRow = typeof transactions.$inferSelect;
 
 function toTransaction(t: TransactionRow): Transaction {
-  const { externalId, notes, institution, countsInBalance, pending, ...rest } = omitUserId(t);
+  const { externalId, notes, institution, countsInBalance, pending, recurringId, ...rest } = omitUserId(t);
   return {
     ...rest,
     categoryId: rest.categoryId ?? null,
@@ -19,6 +19,7 @@ function toTransaction(t: TransactionRow): Transaction {
     ...(institution != null ? { institution } : {}),
     ...(countsInBalance === false ? { countsInBalance: false } : {}),
     ...(pending ? { pending: true } : {}),
+    ...(recurringId != null ? { recurringId } : {}),
   };
 }
 
@@ -36,6 +37,15 @@ export function createServerTransactionsRepository(userId: string): Transactions
       .where(and(eq(financeCategories.id, id), eq(financeCategories.userId, userId)));
     return row ? id : null;
   };
+  /** Lançamento fixo de outro usuário (ou inexistente) não é vinculado. */
+  const ownRecurringId = async (id: string | null | undefined): Promise<string | undefined> => {
+    if (!id) return undefined;
+    const [row] = await db
+      .select({ id: recurringTransactions.id })
+      .from(recurringTransactions)
+      .where(and(eq(recurringTransactions.id, id), eq(recurringTransactions.userId, userId)));
+    return row ? id : undefined;
+  };
 
   return {
     async list(range) {
@@ -52,6 +62,7 @@ export function createServerTransactionsRepository(userId: string): Transactions
         ...input,
         categoryId: await ownCategoryId(input.categoryId),
         notes: input.notes ?? undefined,
+        recurringId: await ownRecurringId(input.recurringId),
         id: createId(),
         createdAt: now,
         updatedAt: now,
@@ -61,6 +72,7 @@ export function createServerTransactionsRepository(userId: string): Transactions
         ...tx,
         userId,
         notes: tx.notes ?? null,
+        recurringId: tx.recurringId ?? null,
       });
       
       return tx;
@@ -77,6 +89,7 @@ export function createServerTransactionsRepository(userId: string): Transactions
         ...current,
         ...patch,
         ...(patch.categoryId !== undefined ? { categoryId: await ownCategoryId(patch.categoryId) } : {}),
+        ...(patch.recurringId !== undefined ? { recurringId: (await ownRecurringId(patch.recurringId)) ?? null } : {}),
         notes: patch.notes !== undefined ? patch.notes : current.notes,
         updatedAt: now,
       };
@@ -92,7 +105,11 @@ export function createServerTransactionsRepository(userId: string): Transactions
     },
     
     async restore(input: Transaction) {
-      const scoped = { ...input, categoryId: await ownCategoryId(input.categoryId) };
+      const scoped = {
+        ...input,
+        categoryId: await ownCategoryId(input.categoryId),
+        recurringId: await ownRecurringId(input.recurringId),
+      };
       const transaction: Transaction = isOwner
         ? scoped
         : { ...scoped, externalId: undefined, institution: undefined, pending: undefined };
@@ -103,6 +120,7 @@ export function createServerTransactionsRepository(userId: string): Transactions
         institution: transaction.institution ?? null,
         countsInBalance: transaction.countsInBalance !== false,
         pending: transaction.pending === true,
+        recurringId: transaction.recurringId ?? null,
       };
       // `setWhere` impede que um id de outro usuário seja sobrescrito.
       await db.insert(transactions).values({ ...values, userId }).onConflictDoUpdate({
