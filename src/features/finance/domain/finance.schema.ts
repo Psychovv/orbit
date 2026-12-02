@@ -49,6 +49,8 @@ export const TransactionSchema = z.object({
   countsInBalance: z.boolean().optional(),
   /** Compra de cartão ainda não postada na fatura fechada. */
   pending: z.boolean().optional(),
+  /** Lançamento fixo que gerou esta transação. */
+  recurringId: IdSchema.optional(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -69,3 +71,52 @@ export const UpdateTransactionSchema = CreateTransactionSchema.partial().extend(
   notes: z.string().max(2000).nullable().optional(),
 });
 export type UpdateTransactionInput = z.infer<typeof UpdateTransactionSchema>;
+
+export const YearMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mês inválido (YYYY-MM)");
+
+/** Lançamento fixo (aluguel, salário, assinatura): um modelo que vira transação uma vez por mês. */
+export const RecurringTransactionSchema = z
+  .object({
+    id: IdSchema,
+    description: z.string().trim().min(1).max(200),
+    amountCents: z.number().int().positive(),
+    type: TransactionTypeSchema,
+    categoryId: IdSchema.nullable(),
+    paymentMethod: PaymentMethodSchema,
+    /** Dia do vencimento. Em meses mais curtos cai no último dia (31 → 28/29/30). */
+    dayOfMonth: z.number().int().min(1).max(31),
+    /** Primeiro mês em que o lançamento vale. */
+    startMonth: YearMonthSchema,
+    /** Último mês (inclusive). Ausente = sem fim. */
+    endMonth: YearMonthSchema.optional(),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+  })
+  .refine((r) => !r.endMonth || r.endMonth >= r.startMonth, {
+    message: "O mês final não pode ser antes do inicial",
+    path: ["endMonth"],
+  });
+export type RecurringTransaction = z.infer<typeof RecurringTransactionSchema>;
+
+const RecurringFieldsSchema = z.object({
+  description: z.string().trim().min(1).max(200),
+  amountCents: z.number().int().positive(),
+  type: TransactionTypeSchema,
+  categoryId: IdSchema.nullable(),
+  paymentMethod: PaymentMethodSchema,
+  dayOfMonth: z.number().int().min(1).max(31),
+  startMonth: YearMonthSchema,
+  endMonth: YearMonthSchema.optional(),
+});
+
+export const CreateRecurringTransactionSchema = RecurringFieldsSchema.refine(
+  (r) => !r.endMonth || r.endMonth >= r.startMonth,
+  { message: "O mês final não pode ser antes do inicial", path: ["endMonth"] }
+);
+export type CreateRecurringTransactionInput = z.infer<typeof CreateRecurringTransactionSchema>;
+
+export const UpdateRecurringTransactionSchema = RecurringFieldsSchema.partial().extend({
+  /** `null` remove o mês final (volta a ser sem fim). */
+  endMonth: YearMonthSchema.nullable().optional(),
+});
+export type UpdateRecurringTransactionInput = z.infer<typeof UpdateRecurringTransactionSchema>;
