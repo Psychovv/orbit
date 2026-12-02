@@ -41,6 +41,8 @@ export const tasks = sqliteTable('tasks', {
   completedAt: text('completed_at'),
   focusSeconds: integer('focus_seconds').notNull().default(0),
   focusStartedAt: text('focus_started_at'),
+  /** Repetição contínua (`daily`, `weekdays`, `weekly`, `monthly`). Nulo = não repete. */
+  repeat: text('repeat', { enum: ['daily', 'weekdays', 'weekly', 'monthly'] }),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 }, (t) => [index('tasks_user_id_idx').on(t.userId)]);

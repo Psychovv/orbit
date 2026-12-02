@@ -113,6 +113,7 @@ export function createLocalTasksRepository(): TasksRepository {
         const next: Record<string, unknown> = { ...current, ...data, updatedAt: nowIso() };
         if (next.description == null || next.description === "") delete next.description;
         if (next.time == null || next.time === "") delete next.time;
+        if (next.repeat == null) delete next.repeat;
         const updated = TaskSchema.parse(next);
         writeJson(
           TASKS_STORAGE_KEYS.tasks,

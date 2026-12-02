@@ -21,6 +21,7 @@ function toTask(row: TaskRow): Task {
     ...t,
     description: t.description ?? undefined,
     time: t.time ?? undefined,
+    repeat: t.repeat ?? undefined,
     completedAt: t.completedAt ?? null,
     focusStartedAt: t.focusStartedAt ?? null,
     categoryId: t.categoryId ?? null,
@@ -56,6 +57,7 @@ export function createServerTasksRepository(userId: string): TasksRepository {
         categoryId: await ownCategoryId(input.categoryId),
         description: input.description ?? undefined,
         time: input.time ?? undefined,
+        repeat: input.repeat ?? undefined,
         id: createId(),
         completedAt: null,
         focusSeconds: 0,
@@ -69,6 +71,7 @@ export function createServerTasksRepository(userId: string): TasksRepository {
         userId,
         description: task.description ?? null,
         time: task.time ?? null,
+        repeat: task.repeat ?? null,
       });
       
       return task;
@@ -87,6 +90,7 @@ export function createServerTasksRepository(userId: string): TasksRepository {
         ...(patch.categoryId !== undefined ? { categoryId: await ownCategoryId(patch.categoryId) } : {}),
         description: patch.description !== undefined ? patch.description : current.description,
         time: patch.time !== undefined ? patch.time : current.time,
+        repeat: patch.repeat !== undefined ? patch.repeat : current.repeat,
         updatedAt: now,
       };
 
@@ -105,6 +109,7 @@ export function createServerTasksRepository(userId: string): TasksRepository {
         ...task,
         description: task.description ?? null,
         time: task.time ?? null,
+        repeat: task.repeat ?? null,
       };
       // `setWhere` impede que um id de outro usuário seja sobrescrito.
       await db.insert(tasks).values({ ...values, userId }).onConflictDoUpdate({

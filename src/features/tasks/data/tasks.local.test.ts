@@ -93,3 +93,17 @@ describe("local tasks repository", () => {
     expect(await repo.list()).toEqual([created]);
   });
 });
+
+describe("local tasks repository repeat", () => {
+  beforeEach(() => {
+    installLocalStorage().set(TASKS_STORAGE_KEYS.tasks, "[]");
+  });
+
+  it("stores the repeat rule and clears it with null", async () => {
+    const repo = createLocalTasksRepository();
+    const task = await repo.create({ title: "Academia", date: "2026-12-02", categoryId: null, priority: "media", repeat: "weekdays" });
+    expect(task.repeat).toBe("weekdays");
+    const updated = await repo.update(task.id, { repeat: null });
+    expect(updated.repeat).toBeUndefined();
+  });
+});
