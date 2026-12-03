@@ -61,15 +61,18 @@ GEMINI_API_KEY="AIza..."
 
 | Variável | Obrigatória no `http` | Descrição |
 |---|---|---|
-| `AUTH_SECRET` | Sim (prod) | Segredo HMAC do JWT. Gere com `openssl rand -base64 32`. |
+| `AUTH_SECRET` | Sim (prod) | Segredo HMAC do JWT, com pelo menos 32 bytes. Gere com `openssl rand -base64 32`. |
 | `AUTH_EMAIL` | Sim | E-mail do dono (usuário `owner`). |
 | `AUTH_PASSWORD` | Sim | Senha do dono. |
 | `SIGNUP_INVITE_CODE` | Não | Se definido, `/signup` exige esse código. Sem ele, qualquer pessoa pode criar conta. |
-
 | `GOOGLE_CLIENT_ID` | Para login com Google | Client ID OAuth (tipo "Aplicativo da Web") do Google Cloud. |
 | `GOOGLE_CLIENT_SECRET` | Para login com Google | Client secret do mesmo cliente OAuth. |
 
-O dono entra pelas variáveis acima; os demais usuários se cadastram em `/signup` e ficam na tabela `users`. Sem `AUTH_EMAIL` / `AUTH_PASSWORD`, só os usuários cadastrados conseguem entrar. Em dev, se `AUTH_SECRET` faltar, o código usa um fallback fraco — **não use isso em produção**.
+O dono entra pelas variáveis acima; os demais usuários se cadastram em `/signup` e ficam na tabela `users`. Sem `AUTH_EMAIL` / `AUTH_PASSWORD`, só os usuários cadastrados conseguem entrar.
+
+- **Produção:** o login é sempre exigido (mesmo com `NEXT_PUBLIC_DATA_SOURCE=local`), e sem `AUTH_SECRET` válido (32+ bytes) ninguém consegue entrar: o app recusa usar um segredo padrão.
+- **Desenvolvimento:** sem `AUTH_SECRET`, o app usa um segredo fixo de desenvolvimento, só para rodar na sua máquina.
+- Trocar o `AUTH_SECRET` derruba todas as sessões abertas.
 
 ### Banco (modo `http`)
 
@@ -84,7 +87,7 @@ Aplicar schema:
 pnpm db:push
 ```
 
-O `pnpm build` também roda `drizzle-kit push --force` antes do build Next.
+O `pnpm build` também aplica o schema antes do build Next, por `scripts/db-push.mjs`, **sem `--force`**: tabelas e colunas novas entram sozinhas; uma mudança que apagaria dados faz o build falhar, e aí você revisa e roda `pnpm db:push` à mão num terminal apontando para o banco certo.
 
 **Atenção:** não coloque o Turso de produção no `.env.local`. O `.env.development` já isola o dev em `file:local.db`.
 
@@ -99,9 +102,11 @@ O `pnpm build` também roda `drizzle-kit push --force` antes do build Next.
 
 Sem essas duas variáveis o botão "Continuar com Google" não aparece. Regras:
 
-- E-mail do Google igual a `AUTH_EMAIL` → entra como dono.
-- E-mail de uma conta já cadastrada com senha → o Google é vinculado a ela.
-- E-mail novo → cria a conta (com `SIGNUP_INVITE_CODE` definido, só pela tela de cadastro com o código).
+- E-mail do Google igual a `AUTH_EMAIL` → entra como dono. Ative a verificação em duas etapas nessa conta Google.
+- Conta já vinculada a esse Google → entra nela.
+- Conta com o mesmo e-mail criada pelo Google (sem senha) → vincula e entra.
+- Conta com o mesmo e-mail criada com senha → **não vincula**; a pessoa entra com a senha. O cadastro por senha não confirma o e-mail, então vincular entregaria a conta a quem a cadastrou.
+- E-mail novo → cria a conta. Com `SIGNUP_INVITE_CODE` definido, só pela tela de cadastro com o código.
 
 Previews da Vercel têm domínio próprio; o Google só aceita URIs cadastrados, então o login com Google funciona nos domínios que você adicionar.
 
@@ -114,7 +119,7 @@ Só o dono (login por `AUTH_EMAIL`) usa o Open Finance: as credenciais são de u
 | `PLUGGY_CLIENT_ID` | Para Open Finance | Client ID da aplicação Pluggy. |
 | `PLUGGY_CLIENT_SECRET` | Para Open Finance | Client secret (só servidor). |
 | `PLUGGY_WEBHOOK_SECRET` | Para webhooks | Header compartilhado; mín. 32 chars (`openssl rand -hex 32`). Use valores **diferentes** em dev e prod. |
-| `PLUGGY_WEBHOOK_ALLOWED_IPS` | Não | Lista opcional de IPs permitidos (separados por vírgula). |
+| `PLUGGY_WEBHOOK_ALLOWED_IPS` | Não | Lista opcional de IPs permitidos (separados por vírgula). Vazia = aceita de qualquer IP que tenha o segredo. |
 
 Admin de webhooks (lê `.env.local` via `--env-file`):
 
@@ -189,8 +194,9 @@ turso db tokens create orbit
 - [ ] `.env.local` existe e não está no git
 - [ ] `GEMINI_API_KEY` se for usar a IA
 - [ ] Modo `http`: `AUTH_*` + `DATABASE_URL` (e token se Turso)
+- [ ] Produção: `AUTH_SECRET` com 32+ bytes e `GEMINI_API_KEY` com faturamento ativado
 - [ ] Pluggy: client id/secret; webhook secret distinto por ambiente
 - [ ] Servidor reiniciado após editar env
 - [ ] Produção: variáveis só no host, Turso de prod fora do laptop
 
-Arquitetura (camadas, auth, schema, Pluggy): [`architecture.md`](./architecture.md).
+Arquitetura (camadas, auth, schema, Pluggy): [`architecture.md`](./architecture.md). Segurança e checklist de produção: [`security.md`](./security.md).
