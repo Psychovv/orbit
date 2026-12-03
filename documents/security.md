@@ -24,14 +24,15 @@ O Orbit guarda dados pessoais e financeiros. Este guia resume o que o código j�
 - [ ] `AUTH_SECRET` aleatório com pelo menos 32 bytes (`openssl rand -base64 32`). Trocar o valor derruba todas as sessões.
 - [ ] `AUTH_PASSWORD` do dono longa e única: a conta do dono é admin e vê os dados bancários.
 - [ ] Se `AUTH_EMAIL` for uma conta Google, ative a verificação em duas etapas nela: quem entra nessa conta Google entra como dono.
-- [ ] `SIGNUP_INVITE_CODE` definido se o cadastro não deve ser aberto a qualquer pessoa.
+- [ ] `AUTH_MULTI_USER` vazio, a menos que o Orbit precise mesmo de outras contas. O código é aberto, então um cadastro aberto deixa qualquer pessoa criar conta no seu servidor.
+- [ ] Com `AUTH_MULTI_USER=true`, `SIGNUP_INVITE_CODE` definido se o cadastro não deve ser aberto a qualquer pessoa.
 - [ ] `GEMINI_API_KEY` com faturamento ativado (camada paga). Na gratuita, o Google pode usar os pedidos, que incluem dados financeiros, para melhorar os produtos dele.
 - [ ] `PLUGGY_WEBHOOK_SECRET` com 32+ caracteres, diferente em dev e produção. Opcional: `PLUGGY_WEBHOOK_ALLOWED_IPS`.
 - [ ] Nunca apontar o `.env.local` para o banco de produção.
 
 ## Riscos aceitos
 
-- **Cadastro revela e-mails já usados.** A tela responde "E-mail já cadastrado". Esconder isso exigiria confirmação por e-mail, que o app não tem. O limite de 5 cadastros por hora por IP reduz a enumeração.
+- **Cadastro revela e-mails já usados** (só com `AUTH_MULTI_USER=true`). A tela responde "E-mail já cadastrado". Esconder isso exigiria confirmação por e-mail, que o app não tem. O limite de 5 cadastros por hora por IP reduz a enumeração.
 - **Limites por IP confiam no `x-forwarded-for`.** Na Vercel esse cabeçalho é definido pela plataforma. Atrás de outro proxy, configure-o para sobrescrever o cabeçalho do cliente.
 - **Sessão de 30 dias sem expiração por inatividade.** Em computador compartilhado, use "Sair".
 - **Dados enviados ao Google pela Orbit AI.** O texto do pedido e os itens da tela saem para a API do Gemini. A janela da IA avisa isso, e a chave paga evita o uso para treino.

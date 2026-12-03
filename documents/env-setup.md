@@ -64,11 +64,14 @@ GEMINI_API_KEY="AIza..."
 | `AUTH_SECRET` | Sim (prod) | Segredo HMAC do JWT, com pelo menos 32 bytes. Gere com `openssl rand -base64 32`. |
 | `AUTH_EMAIL` | Sim | E-mail do dono (usuário `owner`). |
 | `AUTH_PASSWORD` | Sim | Senha do dono. |
-| `SIGNUP_INVITE_CODE` | Não | Se definido, `/signup` exige esse código. Sem ele, qualquer pessoa pode criar conta. |
+| `AUTH_MULTI_USER` | Não | `true` libera várias contas. Vazio (padrão): uso pessoal, só o dono entra. |
+| `SIGNUP_INVITE_CODE` | Não | Só com `AUTH_MULTI_USER=true`. Se definido, `/signup` exige esse código; sem ele, qualquer pessoa pode criar conta. |
 | `GOOGLE_CLIENT_ID` | Para login com Google | Client ID OAuth (tipo "Aplicativo da Web") do Google Cloud. |
 | `GOOGLE_CLIENT_SECRET` | Para login com Google | Client secret do mesmo cliente OAuth. |
 
-O dono entra pelas variáveis acima; os demais usuários se cadastram em `/signup` e ficam na tabela `users`. Sem `AUTH_EMAIL` / `AUTH_PASSWORD`, só os usuários cadastrados conseguem entrar.
+**Uso pessoal (padrão).** Só o dono entra, pelas variáveis acima ou pelo Google com o mesmo e-mail. `/signup` responde 404, o link "Criar conta" some, e contas da tabela `users` (inclusive sessões já abertas) são recusadas. Os dados dessas contas continuam no banco; apague-as em `/admin` se quiser.
+
+**Várias contas (`AUTH_MULTI_USER=true`).** Para quem sobe o próprio Orbit e quer abrir para outras pessoas: os demais usuários se cadastram em `/signup` (ou pelo Google) e ficam na tabela `users`, cada um vendo só os próprios dados. Use junto com `SIGNUP_INVITE_CODE` para não deixar o cadastro aberto a qualquer pessoa. Sem `AUTH_EMAIL` / `AUTH_PASSWORD`, só os usuários cadastrados conseguem entrar.
 
 - **Produção:** o login é sempre exigido (mesmo com `NEXT_PUBLIC_DATA_SOURCE=local`), e sem `AUTH_SECRET` válido (32+ bytes) ninguém consegue entrar: o app recusa usar um segredo padrão.
 - **Desenvolvimento:** sem `AUTH_SECRET`, o app usa um segredo fixo de desenvolvimento, só para rodar na sua máquina.
@@ -100,7 +103,7 @@ O `pnpm build` também aplica o schema antes do build Next, por `scripts/db-push
    - `http://localhost:3000/api/auth/google/callback` (dev)
 4. Copie o client ID e o secret para `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
 
-Sem essas duas variáveis o botão "Continuar com Google" não aparece. Regras:
+Sem essas duas variáveis o botão "Continuar com Google" não aparece. No uso pessoal, só a primeira regra vale: qualquer outro e-mail é recusado. Com `AUTH_MULTI_USER=true`:
 
 - E-mail do Google igual a `AUTH_EMAIL` → entra como dono. Ative a verificação em duas etapas nessa conta Google.
 - Conta já vinculada a esse Google → entra nela.
@@ -166,7 +169,8 @@ GEMINI_API_KEY=...
 AUTH_SECRET=...
 AUTH_EMAIL=...
 AUTH_PASSWORD=...
-SIGNUP_INVITE_CODE=...   # opcional: fecha o cadastro com um código
+# AUTH_MULTI_USER=true   # opcional: várias contas (padrão: só o dono)
+# SIGNUP_INVITE_CODE=... # com várias contas: fecha o cadastro com um código
 GOOGLE_CLIENT_ID=...     # opcional: login com Google
 GOOGLE_CLIENT_SECRET=...
 DATABASE_URL=libsql://orbit-....turso.io

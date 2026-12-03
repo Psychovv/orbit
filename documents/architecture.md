@@ -69,7 +69,7 @@ Estado de visão (semana ou mês, data, categoria, mês das finanças) fica na *
 | `/habits` | Check-ins do dia, matriz semanal e histórico |
 | `/settings` | Perfil, backup, Open Finance, sessões e exclusão de conta |
 | `/admin` | Painel do dono (404 para os demais) |
-| `/login`, `/signup` | Entrada e cadastro (modo `http`) |
+| `/login`, `/signup` | Entrada e cadastro (modo `http`; `/signup` só com `AUTH_MULTI_USER=true`) |
 
 As páginas do app ficam no grupo `src/app/(app)/`, que monta a barra lateral, os diálogos de tarefa e a sessão de foco.
 
@@ -94,9 +94,10 @@ Toda rota de dados chama `requireUser()` ou `requireOwner()` ([`src/server/auth-
 
 - **Quando é exigida:** em produção (`NODE_ENV=production`) sempre, inclusive com `local`; fora de produção, só no modo `http` (`isAuthRequired()` em [`src/config/auth-config.ts`](../src/config/auth-config.ts)). Sem autenticação, todas as rotas tratam o usuário como `owner`.
 - **Dono:** `AUTH_EMAIL` + `AUTH_PASSWORD` (env), sempre com id `owner`, comparados em tempo constante. É o único com acesso ao `/admin` e ao Open Finance.
-- **Demais usuários:** cadastro em `/signup` (tabela `users`, senha com scrypt em [`src/server/passwords.ts`](../src/server/passwords.ts)). Com `SIGNUP_INVITE_CODE` definido, o cadastro exige o código.
+- **Uso pessoal ou várias contas:** `isMultiUser()` em [`src/server/signup-policy.ts`](../src/server/signup-policy.ts) lê `AUTH_MULTI_USER`. Desligado (padrão), só o dono entra: `/signup` dá 404, `authenticate()` ignora a tabela `users`, o Google recusa outros e-mails (`owner_only`) e `getSessionUserId()` derruba sessões de qualquer `sub` diferente de `owner`. O código de várias contas fica inteiro, só desativado.
+- **Demais usuários (com `AUTH_MULTI_USER=true`):** cadastro em `/signup` (tabela `users`, senha com scrypt em [`src/server/passwords.ts`](../src/server/passwords.ts)). Com `SIGNUP_INVITE_CODE` definido, o cadastro exige o código.
 - **Google (opcional):** OpenID Connect com PKCE em `/api/auth/google` → `/api/auth/google/callback` ([`src/server/google-oauth.ts`](../src/server/google-oauth.ts)). `state`, `nonce` e `verifier` ficam num cookie assinado de 10 minutos; o `id_token` é validado (assinatura, emissor, audiência, nonce, `email_verified`). A conta é encontrada nesta ordem:
-  1. E-mail igual a `AUTH_EMAIL` → dono.
+  1. E-mail igual a `AUTH_EMAIL` → dono. No uso pessoal, qualquer outro e-mail para aqui com `owner_only`.
   2. Conta já vinculada ao `sub` do Google → essa conta.
   3. Conta com o mesmo e-mail **sem senha** → vincula o Google a ela.
   4. Conta com o mesmo e-mail **com senha** → recusa. O cadastro por senha não confirma o e-mail, então vincular entregaria a conta a quem a cadastrou.

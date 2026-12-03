@@ -1,6 +1,6 @@
 # Orbit
 
-Hub pessoal de organização e finanças: tarefas, dinheiro e hábitos num lugar só, com uma assistente de IA que entende pedidos em português por texto ou voz. Funciona sem login, guardando tudo no navegador, ou multiusuário, com banco de dados e login. Tema claro e escuro, instalável como app (PWA).
+Hub pessoal de organização e finanças: tarefas, dinheiro e hábitos num lugar só, com uma assistente de IA que entende pedidos em português por texto ou voz. Funciona sem login, guardando tudo no navegador, ou com banco de dados e login: de uso pessoal (padrão) ou com várias contas. Tema claro e escuro, instalável como app (PWA).
 
 ## Funcionalidades
 
@@ -41,7 +41,8 @@ Hub pessoal de organização e finanças: tarefas, dinheiro e hábitos num lugar
 
 ### Conta e dados
 
-- Multiusuário no modo `http`: cadastro em `/signup` (com código de convite opcional), login por e-mail e senha ou Google, e cada pessoa vê só os próprios dados. O dono entra pelas variáveis `AUTH_*`.
+- **Uso pessoal (padrão) no modo `http`:** só o dono entra, pelas variáveis `AUTH_EMAIL`/`AUTH_PASSWORD` ou pelo Google com o mesmo e-mail. Sem cadastro.
+- **Várias contas** com `AUTH_MULTI_USER=true`, para quem sobe o próprio Orbit e quer abrir para outras pessoas: cadastro em `/signup` (com código de convite opcional), login por e-mail e senha ou Google, e cada pessoa vê só os próprios dados.
 - Perfil (nome, foto e bio) compartilhado entre o hub e Configurações.
 - Backup JSON completo (exportar e importar), sair de todos os dispositivos e excluir a conta com todos os dados.
 - No modo local: dados de demonstração e migração automática do formato antigo (`*_v1`).
