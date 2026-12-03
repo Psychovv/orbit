@@ -8,6 +8,7 @@ const MESSAGES: Record<string, string> = {
   signup_required: 'Ainda não existe conta com esse Google. Crie uma com o código de convite.',
   invite: 'Código de convite inválido.',
   rate_limited: 'Muitas tentativas. Aguarde alguns minutos.',
+  owner_only: 'Este Orbit é de uso pessoal: só a conta do dono pode entrar.',
 }
 
 export function authErrorMessage(code: string | string[] | undefined): string | undefined {

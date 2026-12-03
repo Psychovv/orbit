@@ -3,12 +3,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { buildAuthUrl, GOOGLE_CALLBACK_PATH, isGoogleConfigured, randomToken } from "@/server/google-oauth";
 import { GOOGLE_STATE_COOKIE, GOOGLE_STATE_MAX_AGE, sealGoogleState } from "@/server/google-session";
 import { clientKey, rateLimit } from "@/server/rate-limit";
-import { inviteCodeMatches, inviteRequired } from "@/server/signup-policy";
+import { inviteCodeMatches, inviteRequired, isMultiUser } from "@/server/signup-policy";
 
 /** Começa o login com Google: `?mode=signup&invite=...` vem da tela de cadastro. */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
-  const from = searchParams.get("mode") === "signup" ? "signup" : "login";
+  // Sem várias contas não existe tela de cadastro: tudo volta para o login.
+  const from = searchParams.get("mode") === "signup" && isMultiUser() ? "signup" : "login";
   const back = (error: string) => NextResponse.redirect(new URL(`/${from}?error=${error}`, origin));
 
   if (!isGoogleConfigured()) return back("google_unavailable");
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
   const cookieStore = await cookies();
   cookieStore.set(
     GOOGLE_STATE_COOKIE,
-    await sealGoogleState({ state, nonce, verifier, allowCreate: inviteCodeMatches(invite), from }),
+    await sealGoogleState({ state, nonce, verifier, allowCreate: isMultiUser() && inviteCodeMatches(invite), from }),
     {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

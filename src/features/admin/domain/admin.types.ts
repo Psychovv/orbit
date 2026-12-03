@@ -28,6 +28,8 @@ export interface AdminOverview {
   signupsByDay: { date: string; count: number }[];
   /** Configuração do servidor: só se está ativa, nunca os valores. */
   system: {
+    /** `AUTH_MULTI_USER=true`: aceita cadastros e contas além do dono. */
+    multiUser: boolean;
     inviteRequired: boolean;
     googleLogin: boolean;
     aiConfigured: boolean;

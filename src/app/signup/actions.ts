@@ -7,7 +7,7 @@ import { createSession, isOwnerEmail } from '@/server/auth'
 import { EmailTakenError, usersRepository } from '@/server/db/repositories/users.server'
 import { hashPassword } from '@/server/passwords'
 import { clientKeyFromHeaders, rateLimit } from '@/server/rate-limit'
-import { inviteCodeMatches } from '@/server/signup-policy'
+import { inviteCodeMatches, isMultiUser } from '@/server/signup-policy'
 
 const SIGNUP_LIMIT = 5
 const SIGNUP_WINDOW_MS = 60 * 60 * 1000
@@ -27,6 +27,9 @@ const SignupSchema = z
 export async function signupAction(_prev: SignupState, formData: FormData): Promise<SignupState> {
   if (process.env.NEXT_PUBLIC_DATA_SOURCE !== 'http') {
     return { error: 'Cadastro disponível só no modo nuvem.' }
+  }
+  if (!isMultiUser()) {
+    return { error: 'Este Orbit é de uso pessoal e não aceita cadastros.' }
   }
 
   const headerStore = await headers()

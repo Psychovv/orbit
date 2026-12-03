@@ -11,7 +11,16 @@ import { GoogleButton, OrDivider } from './google-button'
 
 const initialState: LoginState = {}
 
-export function LoginForm({ googleEnabled, error }: { googleEnabled: boolean; error?: string }) {
+export function LoginForm({
+  googleEnabled,
+  signupEnabled,
+  error,
+}: {
+  googleEnabled: boolean
+  /** Link "Criar conta" só com várias contas ligadas (`AUTH_MULTI_USER=true`). */
+  signupEnabled: boolean
+  error?: string
+}) {
   const [state, formAction, isPending] = useActionState(loginAction, initialState)
 
   // Chegou aqui sem passar pelo "Sair" (sessão expirada, Voltar): não deixa dados da conta anterior na aba.
@@ -72,12 +81,14 @@ export function LoginForm({ googleEnabled, error }: { googleEnabled: boolean; er
           </Button>
         </form>
 
-        <p className="text-sm text-[#9a94b0] text-center mt-6">
-          Não tem conta?{' '}
-          <Link href="/signup" className="font-medium text-[#844DFE] hover:underline">
-            Criar conta
-          </Link>
-        </p>
+        {signupEnabled && (
+          <p className="text-sm text-[#9a94b0] text-center mt-6">
+            Não tem conta?{' '}
+            <Link href="/signup" className="font-medium text-[#844DFE] hover:underline">
+              Criar conta
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   )

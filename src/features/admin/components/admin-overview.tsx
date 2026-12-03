@@ -1,4 +1,4 @@
-import { Bot, Check, KeyRound, Landmark, Mail, X } from "lucide-react";
+import { Bot, Check, KeyRound, Landmark, Mail, Users, X } from "lucide-react";
 import type { AdminOverview } from "../domain/admin.types";
 
 function Stat({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
@@ -65,14 +65,22 @@ export function AdminOverviewSection({ overview }: { overview: AdminOverview }) 
         <div className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
           <h2 className="mb-3 text-sm font-semibold text-zinc-900 dark:text-zinc-100">Sistema</h2>
           <ul className="space-y-2">
-            <Flag icon={KeyRound} label="Cadastro com código de convite" on={overview.system.inviteRequired} />
+            <Flag icon={Users} label="Várias contas (AUTH_MULTI_USER)" on={overview.system.multiUser} />
+            {overview.system.multiUser ? (
+              <Flag icon={KeyRound} label="Cadastro com código de convite" on={overview.system.inviteRequired} />
+            ) : null}
             <Flag icon={Mail} label="Login com Google" on={overview.system.googleLogin} />
             <Flag icon={Bot} label={`Assistente de IA (${overview.system.aiDailyLimit}/dia)`} on={overview.system.aiConfigured} />
             <Flag icon={Landmark} label="Integração bancária (Pluggy)" on={overview.system.pluggyConfigured} />
           </ul>
-          {!overview.system.inviteRequired ? (
+          {overview.system.multiUser && !overview.system.inviteRequired ? (
             <p className="mt-3 text-xs text-amber-600 dark:text-amber-400">
               O cadastro está aberto: qualquer pessoa com o link pode criar conta. Defina SIGNUP_INVITE_CODE para restringir.
+            </p>
+          ) : null}
+          {!overview.system.multiUser && overview.totalUsers > 0 ? (
+            <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+              Uso pessoal: as contas abaixo continuam salvas, mas não conseguem entrar.
             </p>
           ) : null}
         </div>
