@@ -14,7 +14,7 @@ import {
 import { deleteUserAccount } from "./account.server";
 import { sessionVersionsRepository } from "./session-versions.server";
 import { ASSISTANT_DAILY_LIMIT, ASSISTANT_DAILY_PREFIX, assistantDailyKey } from "@/server/assistant-limits";
-import { inviteRequired } from "@/server/signup-policy";
+import { inviteRequired, isMultiUser } from "@/server/signup-policy";
 import type { AdminOverview, AdminUser, AdminUserDetail } from "@/features/admin/domain/admin.types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -105,6 +105,7 @@ export const adminRepository = {
       },
       signupsByDay: buildSignupsByDay(list, 14),
       system: {
+        multiUser: isMultiUser(),
         inviteRequired: inviteRequired(),
         googleLogin: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
         aiConfigured: Boolean(process.env.GEMINI_API_KEY),

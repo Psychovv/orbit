@@ -8,6 +8,7 @@ import type { GoogleIdentity } from './google-oauth'
 import { SESSION_AUDIENCE, getAuthSecret } from '@/config/auth-config'
 import { sessionVersionsRepository } from './db/repositories/session-versions.server'
 import { getDummyHash, verifyPassword } from './passwords'
+import { canSignIn, isMultiUser } from './signup-policy'
 
 const COOKIE_NAME = 'orbit-session'
 
@@ -49,6 +50,8 @@ export async function getSessionUserId(): Promise<string | null> {
   try {
     const { payload } = await jwtVerify(token, getAuthSecret(), { audience: SESSION_AUDIENCE })
     if (typeof payload.sub !== 'string' || !payload.sub) return null
+    // Uso pessoal: sessões antigas de outras contas deixam de valer.
+    if (!canSignIn(payload.sub)) return null
     // Sessão revogada: a versão do token ficou para trás da versão atual do usuário.
     const current = await sessionVersionsRepository.get(payload.sub)
     return payload.sv === current ? payload.sub : null
@@ -85,6 +88,11 @@ function validateOwnerCredentials(email: string, password: string): boolean {
 export async function authenticate(email: string, password: string): Promise<string | null> {
   if (validateOwnerCredentials(email, password)) return OWNER_USER_ID
   if (isOwnerEmail(email)) return null
+  if (!isMultiUser()) {
+    // Mesmo custo de uma senha errada: a resposta não revela se o e-mail tem conta.
+    await verifyPassword(password, await getDummyHash())
+    return null
+  }
 
   const user = await usersRepository.findByEmail(email)
   if (!user || !user.passwordHash) {
@@ -96,7 +104,7 @@ export async function authenticate(email: string, password: string): Promise<str
 
 export type GoogleSignInResult =
   | { userId: string; error?: undefined }
-  | { userId?: undefined; error: 'signup_required' | 'account_conflict' | 'password_account' }
+  | { userId?: undefined; error: 'signup_required' | 'account_conflict' | 'password_account' | 'owner_only' }
 
 /**
  * Entra com uma identidade Google já validada (e-mail verificado pelo Google).
@@ -112,6 +120,7 @@ export async function signInWithGoogle(
   allowCreate: boolean
 ): Promise<GoogleSignInResult> {
   if (isOwnerEmail(identity.email)) return { userId: OWNER_USER_ID }
+  if (!isMultiUser()) return { error: 'owner_only' }
 
   const linked = await usersRepository.findByGoogleSub(identity.sub)
   if (linked) return { userId: linked.id }
