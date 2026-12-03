@@ -6,14 +6,18 @@ O Orbit guarda dados pessoais e financeiros. Este guia resume o que o código j�
 
 | Área | Proteção |
 |---|---|
-| Isolamento | Toda consulta de tarefas, finanças, hábitos, categorias e backup filtra pelo `userId` da sessão. Ids de outro usuário (categoria, `restore`) são ignorados. |
+| Isolamento | Toda consulta de tarefas, lançamentos, lançamentos fixos, hábitos, categorias, perfil e backup filtra pelo `userId` da sessão. Ids de outro usuário (categoria, lançamento fixo, `restore`) são ignorados. |
+| Login obrigatório | Em produção o proxy exige sessão em todas as rotas não públicas, mesmo com `NEXT_PUBLIC_DATA_SOURCE=local`. Sem `AUTH_SECRET` de 32+ bytes ninguém entra. |
 | Sessão | JWT HS256 em cookie `httpOnly` + `SameSite=Lax`, 30 dias. "Sair de todos os dispositivos" invalida tokens antigos (`session_versions`). |
-| Senhas | scrypt com salt; login com e-mail inexistente leva o mesmo tempo. Limite de tentativas por IP+e-mail e por e-mail. |
+| Senhas | scrypt com salt; login com e-mail inexistente leva o mesmo tempo. Limite de 5 tentativas por IP+e-mail e 20 por e-mail a cada 15 min, num contador no banco compartilhado entre instâncias. |
 | Google | OIDC com PKCE, `state` e `nonce`; só e-mail verificado. Conta com senha não é vinculada automaticamente. |
-| Admin e banco | `/admin` e as rotas de Open Finance são só do dono. Webhook da Pluggy autenticado por segredo em tempo constante. |
+| Admin e banco | `/admin` e as rotas de Open Finance são só do dono (a página responde 404 para os demais). Webhook da Pluggy autenticado por segredo em tempo constante, com filtro de IP opcional. |
+| Orbit AI | Chave só no servidor. 20 pedidos por minuto e 300 por dia por usuário, contados por conta (trocar de IP não renova). Entrada e saída do modelo validadas com Zod. |
+| Validação | Toda rota valida o corpo com os schemas Zod do domínio, com teto de tamanho em textos, ids, cores e ícones. Zod roda sem `eval` no navegador, compatível com a CSP. |
 | Navegador | Logout, sessão expirada (401) e a tela de login apagam os dados em cache da aba e do `localStorage`. Página restaurada do Voltar recarrega. |
 | Cabeçalhos | CSP com nonce por requisição, sem `'unsafe-inline'` em scripts (`src/config/csp.ts`, `src/proxy.ts`). HSTS, `frame-ancestors 'none'`, `nosniff`. |
 | CSRF | Cookie `SameSite=Lax` + rotas que mudam dados só aceitam POST/PUT/PATCH/DELETE. |
+| Schema | O build aplica o schema sem `--force`: uma mudança que apagaria dados para o deploy em vez de rodar sozinha. |
 
 ## Checklist de produção
 
@@ -30,3 +34,7 @@ O Orbit guarda dados pessoais e financeiros. Este guia resume o que o código j�
 - **Cadastro revela e-mails já usados.** A tela responde "E-mail já cadastrado". Esconder isso exigiria confirmação por e-mail, que o app não tem. O limite de 5 cadastros por hora por IP reduz a enumeração.
 - **Limites por IP confiam no `x-forwarded-for`.** Na Vercel esse cabeçalho é definido pela plataforma. Atrás de outro proxy, configure-o para sobrescrever o cabeçalho do cliente.
 - **Sessão de 30 dias sem expiração por inatividade.** Em computador compartilhado, use "Sair".
+- **Dados enviados ao Google pela Orbit AI.** O texto do pedido e os itens da tela saem para a API do Gemini. A janela da IA avisa isso, e a chave paga evita o uso para treino.
+- **O backup não é criptografado.** O JSON de backup traz todos os dados em texto claro; guarde-o como guardaria um extrato.
+
+Arquitetura completa (auth, banco, rotas): [`architecture.md`](./architecture.md). Variáveis: [`env-setup.md`](./env-setup.md).
