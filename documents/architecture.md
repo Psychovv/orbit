@@ -53,7 +53,7 @@ Cada domínio em `src/features/<nome>/` segue o mesmo formato:
 | `hooks/` | Queries e mutações do TanStack Query (com atualização otimista e "Desfazer") |
 | `components/` | UI do módulo |
 
-Domínios: `tasks`, `finance`, `habits`, `home`, `assistant`, `profile`, `settings`, `admin`.
+Domínios: `tasks`, `finance`, `habits`, `home`, `search`, `assistant`, `profile`, `settings`, `admin`.
 
 Estado de visão (semana ou mês, data, categoria, mês das finanças) fica na **URL**, não só em estado React.
 
@@ -80,6 +80,7 @@ As páginas do app ficam no grupo `src/app/(app)/`, que monta a barra lateral, o
 | `tasks/crud`, `tasks/categories` | CRUD de tarefas (inclui `restore` para desfazer) e categorias |
 | `finance/crud`, `finance/categories` | CRUD de lançamentos e categorias |
 | `finance/recurring` | CRUD de lançamentos fixos |
+| `finance/goals` | CRUD de metas de economia |
 | `finance/bank/*` | Open Finance: conexões, sincronização, contas e faturas (só o dono) |
 | `habits`, `habits/checkins` | CRUD de hábitos e check-ins |
 | `*/parse-voice` | Orbit AI de tarefas, finanças e hábitos |
@@ -117,14 +118,14 @@ Toda rota de dados chama `requireUser()` ou `requireOwner()` ([`src/server/auth-
 
 | Grupo | Tabelas |
 |---|---|
-| Tarefas | `tasks` (`repeat` guarda a regra de repetição), `task_categories` |
-| Finanças | `transactions` (`recurring_id` aponta o lançamento fixo de origem), `finance_categories`, `recurring_transactions` |
+| Tarefas | `tasks` (`repeat` guarda a regra de repetição e `checklist` as subtarefas em JSON), `task_categories` |
+| Finanças | `transactions` (`recurring_id` aponta o lançamento fixo de origem), `finance_categories`, `recurring_transactions`, `savings_goals` |
 | Open Finance | `bank_connections`, `bank_accounts`, `card_bills`, `dismissed_bank_transactions` |
 | Hábitos | `habits`, `habit_checkins` (único por hábito e dia) |
 | Conta | `users`, `profiles` (id = id do usuário), `session_versions` |
 | Infra | `rate_limits` |
 
-Tarefas, categorias, lançamentos, lançamentos fixos, hábitos e check-ins têm `user_id` (default `owner`, para os dados de antes do multiusuário). Os repositórios do servidor ([`src/server/db/repositories/`](../src/server/db/repositories/)) são criados por usuário (`createServerTasksRepository(userId)` etc.) e filtram toda leitura e escrita por ele. Referências a ids de outro usuário (categoria, lançamento fixo) viram nulas, e o `restore` usa `setWhere` para não sobrescrever o registro de outra pessoa.
+Tarefas, categorias, lançamentos, lançamentos fixos, metas, hábitos e check-ins têm `user_id` (default `owner`, para os dados de antes do multiusuário). Os repositórios do servidor ([`src/server/db/repositories/`](../src/server/db/repositories/)) são criados por usuário (`createServerTasksRepository(userId)` etc.) e filtram toda leitura e escrita por ele. Referências a ids de outro usuário (categoria, lançamento fixo) viram nulas, e o `restore` usa `setWhere` para não sobrescrever o registro de outra pessoa.
 
 Dinheiro é sempre **inteiro em centavos** (`amount_cents`, `balance_cents`…). Datas de calendário são `YYYY-MM-DD` e meses `YYYY-MM`, sem fuso embutido.
 
@@ -137,6 +138,10 @@ Ficam em `features/*/domain/`, sem React, com testes ao lado.
 - **Lançamentos fixos** (`recurring.ts`): modelo com dia do mês e meses de início e fim opcional. Um fixo está pendente no mês enquanto não existe transação com aquele `recurring_id` no mês. Lançar cria a transação ligada a ele. O dia 31 cai no último dia do mês. Excluir um fixo mantém as transações já lançadas, só sem o vínculo.
 - **Métricas financeiras** (`metrics.ts`): saldo, taxa de economia, ritmo do mês, tendência de 6 meses e uso dos tetos. Pagamento de fatura (`counts_in_balance = false`) aparece no extrato, mas não entra nas contas.
 - **Streak de hábitos** (`habit.streak.ts`): agenda por frequência (diária, dias da semana ou meta semanal), streak estrito (qualquer dia agendado perdido zera) e status por dia para o mapa de calor.
+- **Checklist** (`tasks/domain/checklist.ts`): até 50 itens `{ id, text, done }` por tarefa. No detalhe, a lista fica em estado local e é gravada em lote (400 ms depois da última mudança, ou ao fechar), para mudanças rápidas não se sobrescreverem.
+- **Metas de economia** (`finance/domain/goals.ts`): alvo, guardado e prazo opcional. "No ritmo" compara o guardado com a fração do tempo passada entre a criação e o prazo; o valor mensal divide o que falta pelos meses até o prazo, contando o atual. Guardar e retirar só mudam `saved_cents` (não criam transação).
+- **Extrato em CSV** (`finance/domain/csv-export.ts`): `;` como separador, vírgula decimal, data DD/MM/AAAA e BOM para o Excel; despesas negativas e textos que começam com `=`, `+`, `-` ou `@` são neutralizados.
+- **Busca global** (`search/domain/search.ts`): sem acentos e caixa, todas as palavras precisam casar; título vale mais que observações e categoria. A paleta carrega os dados só quando abre.
 - **Resumo da semana** (`home/domain/weekly-summary.ts`): tarefas da semana, check-ins até hoje e gastos comparados com os mesmos dias da semana anterior.
 
 ## Orbit AI (Gemini)
@@ -160,7 +165,7 @@ Só no modo `http`, com `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET`, e só para 
 ## Backup
 
 - Export e import de JSON em Configurações. Formato versionado em [`features/settings/domain/backup.ts`](../src/features/settings/domain/backup.ts) (`version: 1`).
-- Inclui tarefas, categorias, lançamentos, categorias financeiras, lançamentos fixos, hábitos, check-ins e perfil. Campos novos têm default, então backups antigos continuam importando.
+- Inclui tarefas (com checklist), categorias, lançamentos, categorias financeiras, lançamentos fixos, metas de economia, hábitos, check-ins (com notas) e perfil. Campos novos têm default, então backups antigos continuam importando.
 - Modo local: grava direto no `localStorage`. Modo `http`: `POST /api/backup` substitui todos os dados do usuário numa transação, mantendo só as referências internas ao próprio backup. Os campos de importação bancária são descartados para quem não é o dono.
 
 ## Administração
@@ -173,7 +178,7 @@ Resumo em [`security.md`](./security.md). Os cabeçalhos ficam em dois lugares: 
 
 ## PWA
 
-`src/app/manifest.ts` e `public/sw.js` tornam o app instalável. O service worker só repassa as requisições (com fallback para o cache), não guarda dados offline.
+`src/app/manifest.ts` e `public/sw.js` tornam o app instalável. O service worker (só em produção) trata apenas GET do próprio site: arquivos de `/_next/static` vêm do cache, páginas vão à rede e, sem conexão, caem em `public/offline.html` (pública, sem sessão), e a API nunca é interceptada. Os dados não ficam offline. `sw.js` é servido com `no-cache`, e subir `CACHE_VERSION` apaga os caches antigos. Dentro do app, uma faixa avisa quando a conexão cai.
 
 ## CI
 

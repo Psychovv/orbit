@@ -1,6 +1,6 @@
 # Orbit
 
-Hub pessoal de organização e finanças: tarefas, dinheiro e hábitos num lugar só, com uma assistente de IA que entende pedidos em português por texto ou voz. Funciona sem login, guardando tudo no navegador, ou com banco de dados e login: de uso pessoal (padrão) ou com várias contas. Tema claro e escuro, instalável como app (PWA).
+Hub pessoal de organização e finanças: tarefas, dinheiro e hábitos num lugar só, com uma assistente de IA que entende pedidos em português por texto ou voz. Funciona sem login, guardando tudo no navegador, ou com banco de dados e login: de uso pessoal (padrão) ou com várias contas. Tema claro e escuro, instalável como app (PWA), com página própria e aviso quando fica sem conexão.
 
 ## Funcionalidades
 
@@ -9,11 +9,13 @@ Hub pessoal de organização e finanças: tarefas, dinheiro e hábitos num lugar
 - Saudação com o nome do perfil e atalhos para os módulos, com o status do dia de cada um.
 - Alertas do dia: tarefas atrasadas (com "Trazer para hoje" em um clique), tetos de gasto estourados ou perto do limite e hábitos pendentes.
 - **Sua semana:** tarefas concluídas e tempo de foco, taxa de check-in dos hábitos e gastos comparados com os mesmos dias da semana anterior.
+- **Busca global** (Ctrl/Cmd+K, `/` ou o botão do cabeçalho): tarefas, lançamentos e hábitos sem diferença de acentos, mais atalhos como "Nova tarefa", ir para um módulo e trocar o tema.
 
 ### Tarefas
 
 - Visão da semana (segunda a domingo) e calendário mensal, com navegação, ida para uma data e arrastar e soltar entre dias.
 - Categorias personalizáveis (nome, ícone e cor), prioridade, horário, observações, busca e filtro por categoria.
+- **Checklist (subtarefas)** no detalhe da tarefa: marcar, renomear, reordenar e remover, com o progresso no card. Tarefas que repetem levam o checklist desmarcado para a próxima.
 - **Repetição:** todo dia, dias úteis, toda semana ou todo mês. Ao concluir, a próxima já aparece no calendário. Também dá para criar várias cópias de uma vez.
 - Tarefas atrasadas avisadas na tela e no hub, com "Trazer para hoje" e desfazer.
 - Sessão de foco com cronômetro por tarefa e streak de dias com 100% concluído.
@@ -24,12 +26,13 @@ Hub pessoal de organização e finanças: tarefas, dinheiro e hábitos num lugar
 - Saldo, receitas, despesas e taxa de economia do mês, com o ritmo de gasto projetado até o fim do mês.
 - Tendência dos últimos 6 meses e gastos por categoria, com teto mensal e barra de progresso.
 - **Lançamentos fixos** (aluguel, salário, assinaturas): o mês mostra o que falta lançar, com "Lançar" um a um ou todos e o saldo projetado. Cria em "Fixos" ou marcando "Repetir todo mês" numa transação nova.
-- Extrato com filtro por tipo, busca e forma de pagamento (PIX, cartão, boleto, transferência, dinheiro).
+- **Metas de economia:** valor, prazo opcional, guardar e retirar com "Desfazer", status (no ritmo, atrasada, concluída) e quanto guardar por mês para chegar no prazo.
+- Extrato com filtro por tipo, busca e forma de pagamento (PIX, cartão, boleto, transferência, dinheiro), e **exportação em CSV** do que está filtrado (pronto para Excel e Google Sheets).
 - **Open Finance** (MeuPluggy, só para o dono no modo `http`): importa lançamentos, saldos e limites dos bancos, por sincronização manual ou webhook. Pagamento de fatura aparece no extrato sem contar duas vezes no saldo.
 
 ### Hábitos
 
-- Check-in diário de sim/não ou com meta numérica (ex.: 2.000 ml de água).
+- Check-in diário de sim/não ou com meta numérica (ex.: 2.000 ml de água), com uma **nota do dia** ("como foi hoje?") que continua mesmo ao desmarcar.
 - Frequência diária, em dias da semana ou meta semanal, organizada por período do dia.
 - Streak estrito, matriz da semana e mapa de calor no estilo GitHub em cada hábito.
 
@@ -109,7 +112,7 @@ Se o `pnpm build` falhar com aviso do `db-push`, a mudança de schema apagaria d
 ```
 src/
   app/        rotas, layouts, providers e Route Handlers (/api)
-  features/   tasks, finance, habits, home, assistant, profile, settings, admin
+  features/   tasks, finance, habits, home, search, assistant, profile, settings, admin
   shared/     UI, efeitos visuais e utilitários
   server/     auth, banco (Drizzle), Pluggy, rate limit
   config/     fonte de dados, auth e CSP
