@@ -46,6 +46,22 @@ describe("parseOrbitBackup", () => {
     expect(parseOrbitBackup(validBackup).recurringTransactions).toEqual([]);
   });
 
+  it("keeps savings goals and defaults them for older backups", () => {
+    const goal = {
+      id: "g1",
+      name: "Viagem",
+      icon: "✈️",
+      color: "#0ea5e9",
+      targetCents: 600000,
+      savedCents: 120000,
+      deadline: "2027-07-01",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+    expect(parseOrbitBackup({ ...validBackup, savingsGoals: [goal] }).savingsGoals).toEqual([goal]);
+    expect(parseOrbitBackup(validBackup).savingsGoals).toEqual([]);
+  });
+
   it("rejects a fixed entry that ends before it starts", () => {
     const recurring = {
       id: "r1",

@@ -7,6 +7,7 @@ import {
   OWNER_USER_ID,
   profiles,
   recurringTransactions,
+  savingsGoals,
   taskCategories,
   tasks,
   transactions,
@@ -37,6 +38,7 @@ export async function replaceAllFromBackup(userId: string, backup: OrbitBackup):
     await tx.delete(taskCategories).where(eq(taskCategories.userId, userId));
     await tx.delete(transactions).where(eq(transactions.userId, userId));
     await tx.delete(recurringTransactions).where(eq(recurringTransactions.userId, userId));
+    await tx.delete(savingsGoals).where(eq(savingsGoals.userId, userId));
     await tx.delete(financeCategories).where(eq(financeCategories.userId, userId));
     await tx.delete(profiles).where(eq(profiles.id, userId));
 
@@ -89,6 +91,12 @@ export async function replaceAllFromBackup(userId: string, backup: OrbitBackup):
           categoryId: ownFinanceCategory(r.categoryId),
           endMonth: r.endMonth ?? null,
         }))
+      );
+    }
+
+    if (backup.savingsGoals.length) {
+      await tx.insert(savingsGoals).values(
+        backup.savingsGoals.map((g) => ({ ...g, userId, deadline: g.deadline ?? null }))
       );
     }
 

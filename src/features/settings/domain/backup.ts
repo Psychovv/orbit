@@ -4,6 +4,7 @@ import {
   RecurringTransactionSchema,
   TransactionSchema,
 } from "@/features/finance/domain/finance.schema";
+import { SavingsGoalSchema } from "@/features/finance/domain/goals";
 import { HabitCheckinSchema, HabitSchema } from "@/features/habits/domain/habit.schema";
 import { TaskCategorySchema, TaskSchema } from "@/features/tasks/domain/task.schema";
 import { ProfileBioSchema, ProfileNameSchema, ProfilePhotoSchema } from "@/features/profile/domain/profile.schema";
@@ -27,6 +28,8 @@ export const OrbitBackupSchema = z.object({
   financeCategories: z.array(FinanceCategorySchema).min(1),
   /** Ausente em backups de antes dos lançamentos fixos. */
   recurringTransactions: z.array(RecurringTransactionSchema).default([]),
+  /** Ausente em backups de antes das metas de economia. */
+  savingsGoals: z.array(SavingsGoalSchema).default([]),
   habits: z.array(HabitSchema).default([]),
   habitCheckins: z.array(HabitCheckinSchema).default([]),
   profile: ProfileBackupSchema,
