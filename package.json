@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "node scripts/db-push.mjs && next build",
+    "build:app": "next build",
     "db:push": "drizzle-kit push",
     "start": "next start",
     "lint": "eslint --max-warnings=0",
