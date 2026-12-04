@@ -27,6 +27,40 @@ export function Dialog({
   containerClassName,
 }: DialogProps) {
   const titleId = React.useId();
+  const panelRef = React.useRef<HTMLDivElement>(null);
+
+  // Foco: entra no diálogo ao abrir, fica preso nele com Tab e volta para quem abriu ao fechar.
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const frame = requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      if (panel && !panel.contains(document.activeElement)) {
+        (panel.querySelector<HTMLElement>("[autofocus]") ?? firstFocusable(panel) ?? panel).focus();
+      }
+    });
+    const trap = (e: KeyboardEvent) => {
+      const panel = panelRef.current;
+      if (e.key !== "Tab" || !panel) return;
+      const items = focusables(panel);
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", trap);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", trap);
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [isOpen]);
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -62,6 +96,8 @@ export function Dialog({
 
           {/* Modal Content */}
           <motion.div
+            ref={panelRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
@@ -70,7 +106,7 @@ export function Dialog({
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
             transition={{ type: "spring", duration: 0.35, bounce: 0.1 }}
             className={cn(
-              "relative z-10 w-full max-w-lg overflow-hidden rounded-2xl bg-white dark:bg-[#110e20] p-6 shadow-2xl border border-zinc-200 dark:border-zinc-800",
+              "relative z-10 w-full max-w-lg overflow-hidden outline-none rounded-2xl bg-white dark:bg-[#110e20] p-6 shadow-2xl border border-zinc-200 dark:border-zinc-800",
               className
             )}
           >
@@ -110,4 +146,16 @@ export function Dialog({
   );
 
   return mounted && typeof document !== 'undefined' ? createPortal(content, document.body) : null;
+}
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function focusables(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.offsetParent !== null);
+}
+
+function firstFocusable(root: HTMLElement): HTMLElement | undefined {
+  // Pula o "Fechar" do cabeçalho: o primeiro campo do conteúdo é mais útil.
+  return focusables(root).find((el) => el.getAttribute("aria-label") !== "Fechar");
 }
