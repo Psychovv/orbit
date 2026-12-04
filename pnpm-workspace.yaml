@@ -3,6 +3,9 @@ ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
 
-# Correção de segurança transitiva (GHSA-68fv-2mgg-jv7q, via next > postcss).
+# Correções de segurança transitivas.
 overrides:
+  # GHSA-68fv-2mgg-jv7q, via next > postcss.
   source-map-js: ">=1.2.2"
+  # GHSA-37g9-w4hg-h9qr, via @libsql/client > @libsql/isomorphic-ws.
+  ws: "^8.23.0"
