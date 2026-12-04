@@ -14,9 +14,13 @@ z.config({ jitless: true });
 /** `nonce` vem da CSP da requisição, para o script de tema do next-themes poder rodar. */
 export function Providers({ children, nonce }: { children: ReactNode; nonce?: string }) {
   useEffect(() => {
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if (!("serviceWorker" in navigator)) return;
+    // Em dev o cache dos chunks atrapalharia o hot reload: tira um SW antigo e não registra.
+    if (process.env.NODE_ENV !== "production") {
+      void navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => void r.unregister()));
+      return;
     }
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
 
   useEffect(() => {

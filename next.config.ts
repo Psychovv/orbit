@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
   headers: async () => [
     { source: "/(.*)", headers: securityHeaders },
     { source: "/api/:path*", headers: [{ key: "Content-Security-Policy", value: API_CSP }] },
+    // O navegador precisa sempre buscar o SW novo, senão uma versão com bug fica presa por até 24 h.
+    { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
   ],
 };
 
