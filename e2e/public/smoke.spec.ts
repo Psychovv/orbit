@@ -23,6 +23,11 @@ test.describe("sem sessão", () => {
     expect((await manifest.json()).short_name).toBe("Orbit");
     expect((await request.get("/sw.js")).ok()).toBe(true);
   });
+
+  test("página offline é pública", async ({ page }) => {
+    await page.goto("/offline.html");
+    await expect(page.getByRole("heading", { name: "Você está sem conexão" })).toBeVisible();
+  });
 });
 
 test("cabeçalhos de segurança", async ({ request }) => {

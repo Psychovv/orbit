@@ -7,7 +7,7 @@ import { NONCE_HEADER, buildPageCsp, createNonce } from '@/config/csp'
 const COOKIE_NAME = 'orbit-session'
 
 /** `/api/webhooks/pluggy` não usa sessão: autentica pelo cabeçalho secreto na própria rota. */
-const PUBLIC_PATHS = ['/login', '/signup', '/api/auth', '/api/webhooks/pluggy', '/manifest.webmanifest', '/sw.js']
+const PUBLIC_PATHS = ['/login', '/signup', '/api/auth', '/api/webhooks/pluggy', '/manifest.webmanifest', '/sw.js', '/offline.html']
 
 
 function unauthorized(request: NextRequest, clearCookie = false) {
@@ -71,6 +71,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Match all paths except static files and images
-    '/((?!_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|sw.js|.*\\.png$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|sw.js|offline.html|.*\\.png$).*)',
   ],
 }
