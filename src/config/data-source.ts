@@ -1,17 +1,20 @@
 import type {
   FinanceCategoriesRepository,
   RecurringTransactionsRepository,
+  SavingsGoalsRepository,
   TransactionsRepository,
 } from "@/features/finance/data/finance.repository";
 import {
   createLocalFinanceCategoriesRepository,
   createLocalRecurringTransactionsRepository,
+  createLocalSavingsGoalsRepository,
   createLocalTransactionsRepository,
   FINANCE_STORAGE_KEYS,
 } from "@/features/finance/data/finance.local";
 import {
   createHttpFinanceCategoriesRepository,
   createHttpRecurringTransactionsRepository,
+  createHttpSavingsGoalsRepository,
   createHttpTransactionsRepository,
 } from "@/features/finance/data/finance.http";
 import type {
@@ -53,6 +56,7 @@ export interface Repositories {
   transactions: TransactionsRepository;
   financeCategories: FinanceCategoriesRepository;
   recurringTransactions: RecurringTransactionsRepository;
+  savingsGoals: SavingsGoalsRepository;
   habits: HabitsRepository;
   habitCheckins: HabitCheckinsRepository;
   profile: ProfileRepository;
@@ -69,6 +73,7 @@ function createRepositories(source: DataSource): Repositories {
       transactions: createHttpTransactionsRepository(),
       financeCategories: createHttpFinanceCategoriesRepository(),
       recurringTransactions: createHttpRecurringTransactionsRepository(),
+      savingsGoals: createHttpSavingsGoalsRepository(),
       habits: createHttpHabitsRepository(),
       habitCheckins: createHttpHabitCheckinsRepository(),
       profile: createHttpProfileRepository(),
@@ -80,6 +85,7 @@ function createRepositories(source: DataSource): Repositories {
     transactions: createLocalTransactionsRepository(),
     financeCategories: createLocalFinanceCategoriesRepository(),
     recurringTransactions: createLocalRecurringTransactionsRepository(),
+    savingsGoals: createLocalSavingsGoalsRepository(),
     habits: createLocalHabitsRepository(),
     habitCheckins: createLocalHabitCheckinsRepository(),
     profile: createLocalProfileRepository(),

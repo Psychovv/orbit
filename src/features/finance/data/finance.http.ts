@@ -1,6 +1,7 @@
 import type {
   FinanceCategoriesRepository,
   RecurringTransactionsRepository,
+  SavingsGoalsRepository,
   TransactionsRepository,
 } from "./finance.repository";
 import type { DateRange } from "@/shared/lib/date-utils";
@@ -75,6 +76,17 @@ export function createHttpRecurringTransactionsRepository(): RecurringTransactio
     update: (id, patch) => fetchJson(`/api/finance/recurring/${encodeURIComponent(id)}`, jsonBody("PATCH", patch)),
     async remove(id) {
       await apiFetch(`/api/finance/recurring/${encodeURIComponent(id)}`, { method: "DELETE" });
+    },
+  };
+}
+
+export function createHttpSavingsGoalsRepository(): SavingsGoalsRepository {
+  return {
+    list: () => fetchJson("/api/finance/goals"),
+    create: (input) => fetchJson("/api/finance/goals", jsonBody("POST", input)),
+    update: (id, patch) => fetchJson(`/api/finance/goals/${encodeURIComponent(id)}`, jsonBody("PATCH", patch)),
+    async remove(id) {
+      await apiFetch(`/api/finance/goals/${encodeURIComponent(id)}`, { method: "DELETE" });
     },
   };
 }

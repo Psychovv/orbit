@@ -1,3 +1,4 @@
+import type { SavingsGoal } from "../domain/goals";
 import type { FinanceCategory, RecurringTransaction, Transaction } from "../domain/finance.schema";
 
 export const DEMO_FINANCE_CATEGORIES: FinanceCategory[] = [
@@ -357,3 +358,32 @@ export const DEMO_RECURRING_TRANSACTIONS: RecurringTransaction[] = [
     updatedAt: DEMO_RECURRING_CREATED_AT,
   },
 ];
+
+/** Metas de demonstração: uma no ritmo e uma sem prazo. Datas relativas a hoje para não envelhecer. */
+export function demoSavingsGoals(today = new Date()): SavingsGoal[] {
+  const created = new Date(today.getFullYear(), today.getMonth() - 3, 1, 12).toISOString();
+  const deadline = `${today.getFullYear() + 1}-07-01`;
+  return [
+    {
+      id: "goal-viagem",
+      name: "Viagem de férias",
+      icon: "✈️",
+      color: "#0ea5e9",
+      targetCents: 600_000,
+      savedCents: 210_000,
+      deadline,
+      createdAt: created,
+      updatedAt: created,
+    },
+    {
+      id: "goal-reserva",
+      name: "Reserva de emergência",
+      icon: "🛟",
+      color: "#22c55e",
+      targetCents: 1_500_000,
+      savedCents: 480_000,
+      createdAt: created,
+      updatedAt: created,
+    },
+  ];
+}

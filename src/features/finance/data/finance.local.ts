@@ -16,9 +16,16 @@ import {
   type Transaction,
 } from "../domain/finance.schema";
 import { toCents } from "../domain/money";
+import {
+  CreateSavingsGoalSchema,
+  SavingsGoalSchema,
+  UpdateSavingsGoalSchema,
+  type SavingsGoal,
+} from "../domain/goals";
 import type {
   FinanceCategoriesRepository,
   RecurringTransactionsRepository,
+  SavingsGoalsRepository,
   TransactionsRepository,
 } from "./finance.repository";
 
@@ -30,6 +37,9 @@ export const FINANCE_STORAGE_KEYS = {
   recurring: "orbit_recurring_transactions_v1",
   /** Lançamentos fixos não existiam no formato antigo; a chave só satisfaz `loadVersionedList`. */
   legacyRecurring: "orbit_recurring_transactions_v0",
+  goals: "orbit_savings_goals_v1",
+  /** Metas não existiam no formato antigo; a chave só satisfaz `loadVersionedList`. */
+  legacyGoals: "orbit_savings_goals_v0",
 } as const;
 
 /** Converte uma transação do formato v1 (`amount` em reais, sem timestamps). */
@@ -244,6 +254,48 @@ export function createLocalRecurringTransactionsRepository(): RecurringTransacti
             return unlinked;
           })
         );
+      }),
+  };
+}
+
+const loadGoals = () =>
+  loadVersionedList({
+    key: FINANCE_STORAGE_KEYS.goals,
+    legacyKey: FINANCE_STORAGE_KEYS.legacyGoals,
+    schema: SavingsGoalSchema,
+    migrate: () => null,
+    seed: async () => (await import("./demo-data")).demoSavingsGoals(),
+  });
+
+export function createLocalSavingsGoalsRepository(): SavingsGoalsRepository {
+  return {
+    list: () => withStoreLock(loadGoals),
+
+    create: (input) =>
+      withStoreLock(async () => {
+        const now = nowIso();
+        const goal: SavingsGoal = { ...CreateSavingsGoalSchema.parse(input), id: createId(), createdAt: now, updatedAt: now };
+        writeJson(FINANCE_STORAGE_KEYS.goals, [...(await loadGoals()), goal]);
+        return goal;
+      }),
+
+    update: (id, patch) =>
+      withStoreLock(async () => {
+        const { deadline, ...rest } = UpdateSavingsGoalSchema.parse(patch);
+        const goals = await loadGoals();
+        const current = goals.find((g) => g.id === id);
+        if (!current) throw new Error(`Savings goal ${id} not found`);
+        const next: Record<string, unknown> = { ...current, ...rest, updatedAt: nowIso() };
+        if (deadline === null) delete next.deadline;
+        else if (deadline !== undefined) next.deadline = deadline;
+        const updated = SavingsGoalSchema.parse(next);
+        writeJson(FINANCE_STORAGE_KEYS.goals, goals.map((g) => (g.id === id ? updated : g)));
+        return updated;
+      }),
+
+    remove: (id) =>
+      withStoreLock(async () => {
+        writeJson(FINANCE_STORAGE_KEYS.goals, (await loadGoals()).filter((g) => g.id !== id));
       }),
   };
 }
