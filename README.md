@@ -97,6 +97,9 @@ Abra [http://localhost:3000](http://localhost:3000).
 | `pnpm start` | Sobe o build de produção |
 | `pnpm db:push` | Aplica o schema no banco de `DATABASE_URL` |
 | `pnpm lint` / `pnpm typecheck` / `pnpm test` | ESLint, TypeScript e Vitest |
+| `pnpm test:coverage` | Vitest com relatório de cobertura em `coverage/` |
+| `pnpm e2e:build` / `pnpm test:e2e` | Build no modo `http` e testes E2E com Playwright |
+| `pnpm build:app` | Só o `next build`, sem aplicar o schema |
 | `pnpm pluggy <comando>` | Administra os webhooks da Pluggy (`webhook:list`, `webhook:create <url>`, `webhook:update <id>`, `webhook:delete <id>`) |
 
 Se o `pnpm build` falhar com aviso do `db-push`, a mudança de schema apagaria dados: revise e rode `pnpm db:push` à mão no banco certo.
@@ -134,7 +137,7 @@ Cada módulo separa regras puras (`domain/`), persistência local e HTTP (`data/
 - [jose](https://github.com/panva/jose) para os JWTs de sessão
 - [Google Gemini](https://aistudio.google.com/) para a Orbit AI
 - [Pluggy](https://pluggy.ai/) / MeuPluggy para o Open Finance
-- [Vitest](https://vitest.dev/) para testes
+- [Vitest](https://vitest.dev/) e [Playwright](https://playwright.dev/) para testes
 
 ## Qualidade
 
@@ -150,4 +153,8 @@ pnpm typecheck
 pnpm test
 ```
 
-O CI no GitHub Actions roda os três em paralelo a cada push na `main` e em pull requests ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+```bash
+pnpm e2e:build && pnpm test:e2e
+```
+
+O CI no GitHub Actions roda lint, typecheck, testes com cobertura, build, validação do schema e E2E com Playwright a cada push na `main` e em pull requests, além de CodeQL, auditoria de dependências e Dependabot. Detalhes em [`documents/architecture.md`](documents/architecture.md#ci).

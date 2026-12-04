@@ -177,7 +177,35 @@ Resumo em [`security.md`](./security.md). Os cabeçalhos ficam em dois lugares: 
 
 ## CI
 
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml), em push na `main` e em pull requests: jobs paralelos **Lint**, **Typecheck** e **Test** (Node 22), mais um job **CI** que só passa se os três passarem, para usar como check único de branch protection.
+Três workflows no GitHub Actions. O setup (pnpm, Node do `.nvmrc`, cache e `pnpm install --frozen-lockfile`) é a action composta [`.github/actions/setup`](../.github/actions/setup/action.yml).
+
+**[`ci.yml`](../.github/workflows/ci.yml)**, em push na `main`, em pull requests e manualmente. Jobs em paralelo:
+
+| Job | O que faz |
+|---|---|
+| **Lint** | ESLint com `--max-warnings=0` |
+| **Workflows** | actionlint nos próprios workflows |
+| **Typecheck** | `tsc --noEmit` |
+| **Test** | Vitest com cobertura (piso em `vitest.config.mts`), tabela no resumo do job e relatório HTML como artefato |
+| **Build** | `next build` com cache de `.next/cache` (sem o `db-push`) |
+| **Schema** | Aplica o schema num SQLite vazio com o mesmo `scripts/db-push.mjs` do deploy e confere que a segunda aplicação não acha diferença |
+| **E2E** | Playwright contra o build de produção no modo `http`, com SQLite descartável e login do dono; relatório e traces como artefato quando falha |
+
+Um job **CI** final só passa se todos passarem: use ele como check único de branch protection.
+
+**[`codeql.yml`](../.github/workflows/codeql.yml):** análise CodeQL (`security-extended`) do TypeScript e dos workflows, em push, PR e toda segunda.
+
+**[`security.yml`](../.github/workflows/security.yml):** `pnpm audit --prod --audit-level=high` em push, PR e toda segunda, e o *dependency review* nos PRs (falha com dependência nova de severidade alta). Falhas transitivas se corrigem com `overrides` no `pnpm-workspace.yaml`.
+
+**Dependabot** ([`.github/dependabot.yml`](../.github/dependabot.yml)): PRs semanais agrupados para pacotes (menores e patches juntos; major do Next à mão) e para as actions.
+
+### E2E local
+
+Os testes ficam em `e2e/`: `public/` roda sem sessão e `app/` com a sessão gravada por `auth.setup.ts`. O servidor sobe com `e2e.db` zerado a cada execução, na porta 3100.
+
+```bash
+pnpm e2e:build && pnpm test:e2e
+```
 
 ## Deploy
 
