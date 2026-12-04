@@ -145,6 +145,15 @@ export function useToggleHabitCheckin() {
     }) => {
       const done = isCheckinComplete(habit, checkin);
       if (done) {
+        // Com nota, desmarca sem apagar o registro do dia (a nota fica).
+        if (checkin?.notes) {
+          return repositories.habitCheckins.upsert({
+            habitId: habit.id,
+            date,
+            completed: false,
+            currentValue: habit.type === "numeric" ? 0 : undefined,
+          });
+        }
         return repositories.habitCheckins.upsert({
           habitId: habit.id,
           date,
@@ -170,7 +179,11 @@ export function useToggleHabitCheckin() {
       return patchRangedLists<HabitCheckin>(queryClient, HABIT_CHECKINS, (items, range) => {
         if (range && !isInRange(date, range)) return items;
         if (done) {
-          return items.filter((c) => !(c.habitId === habit.id && c.date === date));
+          const without = items.filter((c) => !(c.habitId === habit.id && c.date === date));
+          if (!checkin?.notes) return without;
+          const kept: HabitCheckin = { ...checkin, completed: false };
+          if (habit.type === "numeric") kept.currentValue = 0;
+          return [kept, ...without];
         }
         const optimistic: HabitCheckin = {
           id: checkin?.id ?? `temp-${createId()}`,
@@ -182,6 +195,7 @@ export function useToggleHabitCheckin() {
               ? (habit.targetValue ?? checkin?.currentValue ?? 0)
               : checkin?.currentValue,
           createdAt: checkin?.createdAt ?? nowIso(),
+          ...(checkin?.notes ? { notes: checkin.notes } : {}),
         };
         if (optimistic.currentValue === undefined) delete optimistic.currentValue;
         const without = items.filter((c) => !(c.habitId === habit.id && c.date === date));
@@ -213,7 +227,7 @@ export function useUpdateHabitValue() {
       const current = checkin?.currentValue ?? 0;
       const next = Math.max(0, current + delta);
       const target = habit.targetValue ?? 0;
-      if (next <= 0 && !checkin?.completed) {
+      if (next <= 0 && !checkin?.completed && !checkin?.notes) {
         return repositories.habitCheckins.upsert({
           habitId: habit.id,
           date,
@@ -234,7 +248,7 @@ export function useUpdateHabitValue() {
 
       return patchRangedLists<HabitCheckin>(queryClient, HABIT_CHECKINS, (items, range) => {
         if (range && !isInRange(date, range)) return items;
-        if (nextValue <= 0 && !checkin?.completed) {
+        if (nextValue <= 0 && !checkin?.completed && !checkin?.notes) {
           return items.filter((c) => !(c.habitId === habit.id && c.date === date));
         }
         const optimistic: HabitCheckin = {
@@ -244,6 +258,7 @@ export function useUpdateHabitValue() {
           completed: target > 0 ? nextValue >= target : false,
           currentValue: nextValue,
           createdAt: checkin?.createdAt ?? nowIso(),
+          ...(checkin?.notes ? { notes: checkin.notes } : {}),
         };
         const without = items.filter((c) => !(c.habitId === habit.id && c.date === date));
         return [optimistic, ...without];
@@ -252,6 +267,54 @@ export function useUpdateHabitValue() {
     onError: (error, _v, rollback) => {
       rollback?.();
       toastMutationError("Não foi possível atualizar o valor do hábito", error);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [HABIT_CHECKINS] }),
+  });
+}
+
+/** Grava (ou apaga, com texto vazio) a nota do dia, sem mexer no check-in em si. */
+export function useSaveHabitNote() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      habitId,
+      date,
+      notes,
+      checkin,
+    }: {
+      habitId: string;
+      date: string;
+      notes: string;
+      checkin?: HabitCheckin;
+    }) => {
+      const text = notes.trim();
+      // Apagou a nota de um dia sem check-in: não deixa um registro vazio para trás.
+      if (!text && checkin && !checkin.completed && !checkin.currentValue) {
+        return repositories.habitCheckins.upsert({ habitId, date, clear: true });
+      }
+      return repositories.habitCheckins.upsert({ habitId, date, notes: text || null });
+    },
+    onMutate: async ({ habitId, date, notes }) => {
+      const text = notes.trim();
+      return patchRangedLists<HabitCheckin>(queryClient, HABIT_CHECKINS, (items, range) => {
+        if (range && !isInRange(date, range)) return items;
+        const current = items.find((c) => c.habitId === habitId && c.date === date);
+        if (!text && current && !current.completed && !current.currentValue) {
+          return items.filter((c) => c !== current);
+        }
+        const existing = items.find((c) => c.habitId === habitId && c.date === date);
+        const next: HabitCheckin = existing
+          ? { ...existing }
+          : { id: `temp-${createId()}`, habitId, date, completed: false, createdAt: nowIso() };
+        if (text) next.notes = text;
+        else delete next.notes;
+        const without = items.filter((c) => !(c.habitId === habitId && c.date === date));
+        return [next, ...without];
+      });
+    },
+    onError: (error, _v, rollback) => {
+      rollback?.();
+      toastMutationError("Não foi possível salvar a nota", error);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: [HABIT_CHECKINS] }),
   });
