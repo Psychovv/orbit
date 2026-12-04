@@ -7,7 +7,8 @@ import { formatFocusDuration } from "../domain/focus";
 import { isCompleted } from "../domain/task.selectors";
 import { useFocusElapsed, useFocusSession } from "../hooks/use-focus-session";
 import { useTaskDialogs } from "./task-dialogs";
-import { Check, Clock, Repeat, Timer, Trash2 } from "lucide-react";
+import { Check, Clock, ListChecks, Repeat, Timer, Trash2 } from "lucide-react";
+import { checklistProgress } from "../domain/checklist";
 import { describeRepeat } from "../domain/repeat";
 import { triggerCosmicCelebration } from "@/shared/effects/confetti";
 import { cn } from "@/shared/lib/utils";
@@ -24,6 +25,7 @@ export function TaskItem({ task, category, onToggleComplete, onDelete }: TaskIte
   const dialogs = useTaskDialogs();
   const session = useFocusSession();
   const elapsed = useFocusElapsed(task);
+  const checklist = checklistProgress(task.checklist);
   const running = session.active?.id === task.id;
 
   const handleToggle = () => {
@@ -133,6 +135,20 @@ export function TaskItem({ task, category, onToggleComplete, onDelete }: TaskIte
               <Timer className={cn("w-3 h-3", running && "text-brand")} />
               <span className={cn(running && "text-brand dark:text-brand-soft")}>
                 {formatFocusDuration(elapsed)}
+              </span>
+            </span>
+          )}
+          {checklist && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1",
+                checklist.done === checklist.total && "text-emerald-600 dark:text-emerald-400"
+              )}
+              aria-label={`Checklist: ${checklist.done} de ${checklist.total}`}
+            >
+              <ListChecks className="w-3 h-3" />
+              <span>
+                {checklist.done}/{checklist.total}
               </span>
             </span>
           )}
