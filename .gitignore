@@ -49,3 +49,7 @@ local.db
 local.db-journal
 drizzle/
 
+
+# e2e
+/e2e/.auth
+e2e.db*
