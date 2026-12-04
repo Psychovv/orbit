@@ -76,11 +76,30 @@ jobs:
       - name: Build
         run: pnpm build:app
 
+  schema:
+    name: Schema
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: file:ci.db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      # O mesmo caminho do `pnpm build` na Vercel: o schema tem que entrar num banco vazio...
+      - name: Aplicar o schema num banco novo
+        run: pnpm exec node scripts/db-push.mjs
+      # ...e aplicar de novo não pode achar diferença (senão todo deploy tentaria mudar algo).
+      - name: Conferir que o schema está estável
+        run: |
+          out=$(pnpm exec node scripts/db-push.mjs)
+          echo "$out"
+          grep -q "No changes detected" <<<"$out" || { echo "::error::O schema mudou numa segunda aplicação"; exit 1; }
+
   # Gate único pra branch protection: um check "CI" em vez de vários.
   ci:
     name: CI
     runs-on: ubuntu-latest
-    needs: [lint, typecheck, test, build]
+    needs: [lint, typecheck, test, build, schema]
     if: always()
     steps:
       - name: Check jobs
