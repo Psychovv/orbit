@@ -16,7 +16,10 @@ import {
   CreditCard,
   Landmark,
   Layers,
+  Download,
 } from "lucide-react";
+import { transactionsCsvFilename, transactionsToCsv } from "../domain/csv-export";
+import { downloadText } from "@/shared/lib/download";
 import { NubankIcon } from "./nubank-icon";
 import { cn } from "@/shared/lib/utils";
 
@@ -25,6 +28,8 @@ interface TransactionsTableProps {
   categories: FinanceCategory[];
   onEditTransaction: (transaction: Transaction) => void;
   onDeleteTransaction: (transaction: Transaction) => void;
+  /** Mês exibido (YYYY-MM), para o nome do arquivo exportado. */
+  monthKey: string;
 }
 
 const TYPE_FILTER_OPTIONS = [
@@ -66,6 +71,7 @@ export function TransactionsTable({
   categories,
   onEditTransaction,
   onDeleteTransaction,
+  monthKey,
 }: TransactionsTableProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | "income" | "expense">("all");
@@ -132,6 +138,22 @@ export function TransactionsTable({
 
         {/* Filter Controls */}
         <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            disabled={filteredTransactions.length === 0}
+            onClick={() =>
+              downloadText(
+                transactionsCsvFilename(monthKey),
+                transactionsToCsv(filteredTransactions, categories),
+                "text/csv;charset=utf-8"
+              )
+            }
+            title="Baixar os lançamentos filtrados em CSV (Excel, Google Sheets)"
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-zinc-200 px-3 text-xs font-medium text-zinc-600 transition-colors hover:border-brand/40 hover:text-brand disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-800 dark:text-zinc-300"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Exportar CSV
+          </button>
           {/* Search Input */}
           <div className="relative min-w-[200px] flex-1 sm:flex-initial">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />

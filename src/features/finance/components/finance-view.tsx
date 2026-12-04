@@ -255,6 +255,7 @@ export function FinanceView() {
         categories={categories}
         onEditTransaction={openEditModal}
         onDeleteTransaction={deleteTransaction}
+        monthKey={monthKey}
       />
 
       <AddTransactionModal
