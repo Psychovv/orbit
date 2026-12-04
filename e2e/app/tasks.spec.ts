@@ -26,6 +26,11 @@ test("cria uma tarefa e usa o checklist", async ({ page }) => {
   await detail.getByRole("checkbox", { name: "Passaporte" }).click();
   await expect(detail.getByText("1/2")).toBeVisible();
 
+  // As mudanças vão juntas para o servidor; fechar o diálogo grava na hora.
+  const saved = page.waitForResponse((res) => res.request().method() === "PATCH" && res.url().includes("/api/tasks/crud/"));
+  await detail.getByRole("button", { name: "Fechar" }).first().click();
+  expect((await saved).ok()).toBe(true);
+
   // Continua salvo depois de recarregar (veio do banco, não só do cache).
   await page.reload();
   await expect(page.getByLabel("Checklist: 1 de 2").first()).toBeVisible();

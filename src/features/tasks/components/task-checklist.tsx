@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ListChecks, Plus, X } from "lucide-react";
 import type { ChecklistItem } from "../domain/task.schema";
 import {
@@ -20,15 +20,48 @@ interface TaskChecklistProps {
   onChange: (items: ChecklistItem[]) => void;
 }
 
-/** Subtarefas no detalhe da tarefa: marcar, adicionar (Enter), renomear, reordenar e remover. */
-export function TaskChecklist({ items = [], onChange }: TaskChecklistProps) {
+/** Espera entre a última mudança e o envio: várias mudanças seguidas viram uma gravação só. */
+const SAVE_DELAY_MS = 400;
+
+/**
+ * Subtarefas no detalhe da tarefa: marcar, adicionar (Enter), renomear, reordenar e remover.
+ *
+ * A lista vive em estado local enquanto o diálogo está aberto e vai para o servidor agrupada.
+ * Gravar a cada clique mandava listas inteiras em paralelo, e uma lista antiga podia chegar por
+ * último e apagar o item recém-adicionado.
+ */
+export function TaskChecklist({ items: initialItems = [], onChange }: TaskChecklistProps) {
+  const [items, setItems] = useState(initialItems);
   const [draft, setDraft] = useState("");
+  const pending = useRef<ChecklistItem[] | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  });
+
+  const flush = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    if (pending.current) onChangeRef.current(pending.current);
+    pending.current = null;
+  };
+
+  // Fechou o diálogo antes do envio: grava na hora.
+  useEffect(() => flush, []);
+
+  const update = (next: ChecklistItem[]) => {
+    setItems(next);
+    pending.current = next;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(flush, SAVE_DELAY_MS);
+  };
   const progress = checklistProgress(items);
   const percent = progress ? Math.round((progress.done / progress.total) * 100) : 0;
 
   const add = () => {
     if (!draft.trim() || items.length >= MAX_ITEMS) return;
-    onChange(addChecklistItem(items, draft));
+    update(addChecklistItem(items, draft));
     setDraft("");
   };
 
@@ -60,7 +93,7 @@ export function TaskChecklist({ items = [], onChange }: TaskChecklistProps) {
               role="checkbox"
               aria-checked={item.done}
               aria-label={item.text}
-              onClick={() => onChange(toggleChecklistItem(items, item.id))}
+              onClick={() => update(toggleChecklistItem(items, item.id))}
               className={cn(
                 "flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors",
                 item.done ? "border-brand bg-brand text-white" : "border-zinc-300 hover:border-brand dark:border-zinc-600"
@@ -73,7 +106,7 @@ export function TaskChecklist({ items = [], onChange }: TaskChecklistProps) {
               aria-label="Texto do item"
               maxLength={200}
               onBlur={(e) => {
-                if (e.target.value.trim() !== item.text) onChange(renameChecklistItem(items, item.id, e.target.value));
+                if (e.target.value.trim() !== item.text) update(renameChecklistItem(items, item.id, e.target.value));
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") e.currentTarget.blur();
@@ -88,7 +121,7 @@ export function TaskChecklist({ items = [], onChange }: TaskChecklistProps) {
                 type="button"
                 aria-label="Mover para cima"
                 disabled={index === 0}
-                onClick={() => onChange(moveChecklistItem(items, item.id, -1))}
+                onClick={() => update(moveChecklistItem(items, item.id, -1))}
                 className="cursor-pointer rounded p-1 text-zinc-400 hover:text-zinc-700 disabled:opacity-30 dark:hover:text-zinc-200"
               >
                 <ArrowUp className="h-3.5 w-3.5" />
@@ -97,7 +130,7 @@ export function TaskChecklist({ items = [], onChange }: TaskChecklistProps) {
                 type="button"
                 aria-label="Mover para baixo"
                 disabled={index === items.length - 1}
-                onClick={() => onChange(moveChecklistItem(items, item.id, 1))}
+                onClick={() => update(moveChecklistItem(items, item.id, 1))}
                 className="cursor-pointer rounded p-1 text-zinc-400 hover:text-zinc-700 disabled:opacity-30 dark:hover:text-zinc-200"
               >
                 <ArrowDown className="h-3.5 w-3.5" />
@@ -105,7 +138,7 @@ export function TaskChecklist({ items = [], onChange }: TaskChecklistProps) {
               <button
                 type="button"
                 aria-label={`Remover ${item.text}`}
-                onClick={() => onChange(removeChecklistItem(items, item.id))}
+                onClick={() => update(removeChecklistItem(items, item.id))}
                 className="cursor-pointer rounded p-1 text-zinc-400 hover:text-rose-500"
               >
                 <X className="h-3.5 w-3.5" />
