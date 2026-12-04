@@ -22,6 +22,7 @@ function toTask(row: TaskRow): Task {
     description: t.description ?? undefined,
     time: t.time ?? undefined,
     repeat: t.repeat ?? undefined,
+    checklist: t.checklist?.length ? t.checklist : undefined,
     completedAt: t.completedAt ?? null,
     focusStartedAt: t.focusStartedAt ?? null,
     categoryId: t.categoryId ?? null,
@@ -58,6 +59,7 @@ export function createServerTasksRepository(userId: string): TasksRepository {
         description: input.description ?? undefined,
         time: input.time ?? undefined,
         repeat: input.repeat ?? undefined,
+        checklist: input.checklist?.length ? input.checklist : undefined,
         id: createId(),
         completedAt: null,
         focusSeconds: 0,
@@ -72,6 +74,7 @@ export function createServerTasksRepository(userId: string): TasksRepository {
         description: task.description ?? null,
         time: task.time ?? null,
         repeat: task.repeat ?? null,
+        checklist: task.checklist ?? null,
       });
       
       return task;
@@ -91,6 +94,8 @@ export function createServerTasksRepository(userId: string): TasksRepository {
         description: patch.description !== undefined ? patch.description : current.description,
         time: patch.time !== undefined ? patch.time : current.time,
         repeat: patch.repeat !== undefined ? patch.repeat : current.repeat,
+        checklist:
+          patch.checklist !== undefined ? (patch.checklist?.length ? patch.checklist : null) : current.checklist,
         updatedAt: now,
       };
 
@@ -110,6 +115,7 @@ export function createServerTasksRepository(userId: string): TasksRepository {
         description: task.description ?? null,
         time: task.time ?? null,
         repeat: task.repeat ?? null,
+        checklist: task.checklist ?? null,
       };
       // `setWhere` impede que um id de outro usuário seja sobrescrito.
       await db.insert(tasks).values({ ...values, userId }).onConflictDoUpdate({

@@ -53,6 +53,7 @@ export async function replaceAllFromBackup(userId: string, backup: OrbitBackup):
           description: t.description ?? null,
           time: t.time ?? null,
           repeat: t.repeat ?? null,
+          checklist: t.checklist ?? null,
         }))
       );
     }

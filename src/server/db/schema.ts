@@ -1,3 +1,4 @@
+import type { ChecklistItem } from '@/features/tasks/domain/task.schema';
 import { sqliteTable, text, integer, real, uniqueIndex, index } from 'drizzle-orm/sqlite-core';
 
 /**
@@ -43,6 +44,8 @@ export const tasks = sqliteTable('tasks', {
   focusStartedAt: text('focus_started_at'),
   /** Repetição contínua (`daily`, `weekdays`, `weekly`, `monthly`). Nulo = não repete. */
   repeat: text('repeat', { enum: ['daily', 'weekdays', 'weekly', 'monthly'] }),
+  /** Subtarefas: JSON de `{ id, text, done }[]`. Nulo = sem checklist. */
+  checklist: text('checklist', { mode: 'json' }).$type<ChecklistItem[]>(),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 }, (t) => [index('tasks_user_id_idx').on(t.userId), index('tasks_user_date_idx').on(t.userId, t.date)]);
