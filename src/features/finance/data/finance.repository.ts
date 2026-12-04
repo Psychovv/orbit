@@ -1,4 +1,5 @@
 import type { DateRange } from "@/shared/lib/date-utils";
+import type { CreateSavingsGoalInput, SavingsGoal, UpdateSavingsGoalInput } from "../domain/goals";
 import type {
   CreateFinanceCategoryInput,
   CreateTransactionInput,
@@ -34,5 +35,12 @@ export interface RecurringTransactionsRepository {
   create(input: CreateRecurringTransactionInput): Promise<RecurringTransaction>;
   update(id: string, patch: UpdateRecurringTransactionInput): Promise<RecurringTransaction>;
   /** As transações já lançadas continuam no extrato, só perdem o vínculo. */
+  remove(id: string): Promise<void>;
+}
+
+export interface SavingsGoalsRepository {
+  list(): Promise<SavingsGoal[]>;
+  create(input: CreateSavingsGoalInput): Promise<SavingsGoal>;
+  update(id: string, patch: UpdateSavingsGoalInput): Promise<SavingsGoal>;
   remove(id: string): Promise<void>;
 }

@@ -102,6 +102,21 @@ export const recurringTransactions = sqliteTable('recurring_transactions', {
   updatedAt: text('updated_at').notNull(),
 }, (t) => [index('recurring_transactions_user_id_idx').on(t.userId)]);
 
+/** Metas de economia ("caixinhas"). */
+export const savingsGoals = sqliteTable('savings_goals', {
+  id: text('id').primaryKey(),
+  userId: userId(),
+  name: text('name').notNull(),
+  icon: text('icon').notNull(),
+  color: text('color').notNull(),
+  targetCents: integer('target_cents').notNull(),
+  savedCents: integer('saved_cents').notNull().default(0),
+  /** YYYY-MM-DD. Nulo = sem prazo. */
+  deadline: text('deadline'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+}, (t) => [index('savings_goals_user_id_idx').on(t.userId)]);
+
 /** Faturas de cartão importadas. O total é o da fatura fechada, não o saldo em aberto. */
 export const cardBills = sqliteTable('card_bills', {
   id: text('id').primaryKey(),

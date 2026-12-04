@@ -7,6 +7,7 @@ import {
   habits,
   profiles,
   recurringTransactions,
+  savingsGoals,
   sessionVersions,
   taskCategories,
   tasks,
@@ -26,6 +27,7 @@ export async function deleteUserAccount(userId: string): Promise<void> {
     await tx.delete(taskCategories).where(eq(taskCategories.userId, userId));
     await tx.delete(transactions).where(eq(transactions.userId, userId));
     await tx.delete(recurringTransactions).where(eq(recurringTransactions.userId, userId));
+    await tx.delete(savingsGoals).where(eq(savingsGoals.userId, userId));
     await tx.delete(financeCategories).where(eq(financeCategories.userId, userId));
     await tx.delete(profiles).where(eq(profiles.id, userId));
     await tx.delete(users).where(eq(users.id, userId));
