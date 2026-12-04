@@ -11,6 +11,7 @@ import { Button } from "@/shared/ui/button";
 import { formatLongDate } from "@/shared/lib/date-utils";
 import { Check, Clock, Pause, Pencil, Play, Repeat } from "lucide-react";
 import { describeRepeat } from "../domain/repeat";
+import { TaskChecklist } from "./task-checklist";
 
 interface TaskDetailDialogProps {
   task: Task | null;
@@ -151,6 +152,8 @@ function TaskDetailBody({
           ) : (
             <p className="text-sm text-zinc-400">Sem observações.</p>
           )}
+
+          <TaskChecklist items={task.checklist} onChange={(checklist) => onSave({ checklist })} />
 
           <div className="rounded-2xl border border-brand/25 bg-brand/5 px-5 py-6 text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand dark:text-brand-soft">
