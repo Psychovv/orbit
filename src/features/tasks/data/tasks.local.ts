@@ -114,6 +114,7 @@ export function createLocalTasksRepository(): TasksRepository {
         if (next.description == null || next.description === "") delete next.description;
         if (next.time == null || next.time === "") delete next.time;
         if (next.repeat == null) delete next.repeat;
+        if (next.checklist == null || (Array.isArray(next.checklist) && next.checklist.length === 0)) delete next.checklist;
         const updated = TaskSchema.parse(next);
         writeJson(
           TASKS_STORAGE_KEYS.tasks,

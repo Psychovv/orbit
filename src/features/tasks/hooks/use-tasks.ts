@@ -116,7 +116,7 @@ export function useUpdateTask() {
       patchRangedLists<Task>(queryClient, TASKS, (tasks) =>
         tasks.map((t) => {
           if (t.id !== id) return t;
-          const { description, time, repeat, ...rest } = patch;
+          const { description, time, repeat, checklist, ...rest } = patch;
           const next: Task = { ...t, ...rest };
           if (description === null) delete next.description;
           else if (description !== undefined) next.description = description;
@@ -124,6 +124,8 @@ export function useUpdateTask() {
           else if (time !== undefined) next.time = time;
           if (repeat === null) delete next.repeat;
           else if (repeat !== undefined) next.repeat = repeat;
+          if (checklist === null || checklist?.length === 0) delete next.checklist;
+          else if (checklist !== undefined) next.checklist = checklist;
           return next;
         })
       ),

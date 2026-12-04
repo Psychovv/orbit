@@ -22,6 +22,16 @@ export type CreateTaskCategoryInput = z.infer<typeof CreateTaskCategorySchema>;
 export const UpdateTaskCategorySchema = CreateTaskCategorySchema.partial();
 export type UpdateTaskCategoryInput = z.infer<typeof UpdateTaskCategorySchema>;
 
+/** Item do checklist (subtarefa) de uma tarefa. */
+export const ChecklistItemSchema = z.object({
+  id: IdSchema,
+  text: z.string().trim().min(1).max(200),
+  done: z.boolean(),
+});
+export type ChecklistItem = z.infer<typeof ChecklistItemSchema>;
+
+export const ChecklistSchema = z.array(ChecklistItemSchema).max(50);
+
 export const TaskSchema = z.object({
   id: IdSchema,
   title: z.string().trim().min(1).max(200),
@@ -34,6 +44,7 @@ export const TaskSchema = z.object({
   focusSeconds: z.number().int().nonnegative().default(0),
   focusStartedAt: z.iso.datetime().nullable().default(null),
   repeat: TaskRepeatSchema.optional(),
+  checklist: ChecklistSchema.optional(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -47,6 +58,7 @@ export const CreateTaskSchema = TaskSchema.pick({
   categoryId: true,
   priority: true,
   repeat: true,
+  checklist: true,
 });
 export type CreateTaskInput = z.infer<typeof CreateTaskSchema>;
 
@@ -55,6 +67,8 @@ export const UpdateTaskSchema = CreateTaskSchema.partial().extend({
   time: TimeSchema.nullable().optional(),
   /** `null` para de repetir. */
   repeat: TaskRepeatSchema.nullable().optional(),
+  /** `null` ou lista vazia tira o checklist. */
+  checklist: ChecklistSchema.nullable().optional(),
   completedAt: z.iso.datetime().nullable().optional(),
   focusSeconds: z.number().int().nonnegative().optional(),
   focusStartedAt: z.iso.datetime().nullable().optional(),

@@ -1,3 +1,4 @@
+import { resetChecklist } from "./checklist";
 import { addDays, formatDateKey, monthRange, parseDateKey } from "@/shared/lib/date-utils";
 import type { Task, TaskRepeat } from "./task.schema";
 
@@ -61,5 +62,6 @@ export function nextOccurrenceInput(task: Task, today: string) {
     categoryId: task.categoryId,
     priority: task.priority,
     repeat: task.repeat,
+    checklist: resetChecklist(task.checklist),
   };
 }

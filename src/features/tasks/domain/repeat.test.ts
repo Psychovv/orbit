@@ -62,4 +62,23 @@ describe("task repeat", () => {
     });
     expect(nextOccurrenceInput({ ...task, repeat: undefined }, "2026-12-02")).toBeNull();
   });
+
+  it("carries the checklist to the next occurrence, unchecked", () => {
+    const task: Task = {
+      id: "t2",
+      title: "Treino",
+      date: "2026-12-02",
+      categoryId: null,
+      priority: "media",
+      repeat: "daily",
+      completedAt: "2026-12-02T10:00:00.000Z",
+      focusSeconds: 0,
+      focusStartedAt: null,
+      checklist: [{ id: "x", text: "Alongar", done: true }],
+      createdAt: "2026-12-01T10:00:00.000Z",
+      updatedAt: "2026-12-02T10:00:00.000Z",
+    };
+    const next = nextOccurrenceInput(task, "2026-12-02");
+    expect(next?.checklist).toEqual([{ id: expect.any(String), text: "Alongar", done: false }]);
+  });
 });
