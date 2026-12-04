@@ -45,7 +45,7 @@ export const tasks = sqliteTable('tasks', {
   repeat: text('repeat', { enum: ['daily', 'weekdays', 'weekly', 'monthly'] }),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
-}, (t) => [index('tasks_user_id_idx').on(t.userId)]);
+}, (t) => [index('tasks_user_id_idx').on(t.userId), index('tasks_user_date_idx').on(t.userId, t.date)]);
 
 export const financeCategories = sqliteTable('finance_categories', {
   id: text('id').primaryKey(),
@@ -79,7 +79,7 @@ export const transactions = sqliteTable('transactions', {
   recurringId: text('recurring_id'),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
-}, (t) => [index('transactions_user_id_idx').on(t.userId), uniqueIndex('transactions_external_id_unique').on(t.externalId)]);
+}, (t) => [index('transactions_user_id_idx').on(t.userId), index('transactions_user_date_idx').on(t.userId, t.date), uniqueIndex('transactions_external_id_unique').on(t.externalId)]);
 
 /** Lançamentos fixos (aluguel, salário, assinaturas): viram uma transação por mês quando o usuário lança. */
 export const recurringTransactions = sqliteTable('recurring_transactions', {
@@ -181,7 +181,7 @@ export const habitCheckins = sqliteTable('habit_checkins', {
   currentValue: real('current_value'),
   notes: text('notes'),
   createdAt: text('created_at').notNull(),
-}, (t) => [index('habit_checkins_user_id_idx').on(t.userId), uniqueIndex('habit_checkins_habit_date_unique').on(t.habitId, t.date)]);
+}, (t) => [index('habit_checkins_user_id_idx').on(t.userId), index('habit_checkins_user_date_idx').on(t.userId, t.date), uniqueIndex('habit_checkins_habit_date_unique').on(t.habitId, t.date)]);
 
 /**
  * Versão de sessão por usuário (inclui o dono). O JWT carrega a versão; subir o número
