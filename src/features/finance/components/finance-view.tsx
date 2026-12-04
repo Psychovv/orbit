@@ -28,6 +28,7 @@ import { AddTransactionModal, type TransactionFormDefaults } from "./add-transac
 import { ManageFinanceCategoriesModal } from "./manage-finance-categories-modal";
 import { ManageRecurringModal } from "./manage-recurring-modal";
 import { RecurringPanel } from "./recurring-panel";
+import { SavingsGoalsPanel } from "./savings-goals-panel";
 import { AssistantButton } from "@/features/assistant/components/assistant-button";
 import { useAssistantAnswer } from "@/features/assistant/components/assistant-answer-dialog";
 import { useAssistantReview } from "@/features/assistant/components/assistant-review-dialog";
@@ -240,6 +241,8 @@ export function FinanceView() {
         categories={categories}
         onManage={() => setIsRecurringOpen(true)}
       />
+
+      <SavingsGoalsPanel />
 
       <MonthlyTrend points={trendPoints} activeMonthKey={monthKey} onSelectMonth={setMonthKey} />
 
