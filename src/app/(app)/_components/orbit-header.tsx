@@ -9,6 +9,7 @@ import { useTodayTasksSummary } from "@/features/tasks/hooks/use-today-tasks";
 import { useFinanceViewState } from "@/features/finance/hooks/use-finance-view-state";
 import { useMonthBalance } from "@/features/finance/hooks/use-month-balance";
 import { formatBRL } from "@/features/finance/domain/money";
+import { SearchButton } from "@/features/search/components/search-button";
 import { UserAvatarLink } from "./user-avatar-link";
 
 interface OrbitHeaderProps {
@@ -76,6 +77,7 @@ export function OrbitHeader({ onOpenMobileMenu }: OrbitHeaderProps) {
             <Suspense fallback={null}>
               {isFinance ? <BalanceSummary /> : isTasks ? <TasksSummary /> : null}
             </Suspense>
+            <SearchButton />
             <UserAvatarLink />
           </div>
         </div>
