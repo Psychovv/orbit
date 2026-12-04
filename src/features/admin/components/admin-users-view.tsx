@@ -182,7 +182,6 @@ export function AdminUsersView({ initial }: { initial: AdminUsersPayload }) {
               <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} /> Atualizar
             </button>
             {/* Download de arquivo, não navegação de página. */}
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a href="/api/admin/users/export" download className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800">
               <Download className="h-3.5 w-3.5" /> Exportar CSV
             </a>
