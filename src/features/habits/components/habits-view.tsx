@@ -35,6 +35,7 @@ import {
   useDeleteHabit,
   useHabitCheckins,
   useHabits,
+  useSaveHabitNote,
   useToggleHabitCheckin,
   useUpdateHabit,
   useUpdateHabitValue,
@@ -87,6 +88,7 @@ export function HabitsView() {
   const deleteHabit = useDeleteHabit();
   const toggleCheckin = useToggleHabitCheckin();
   const updateValue = useUpdateHabitValue();
+  const saveNote = useSaveHabitNote();
   const runAssistant = useHabitAssistant({
     onSingleDraft: (draft) => setModal({ mode: "create", draft }),
     review: review.request,
@@ -266,6 +268,14 @@ export function HabitsView() {
                         }
                         onEdit={() => setModal({ mode: "edit", habit })}
                         onDelete={() => deleteHabit.mutate(habit.id)}
+                        onSaveNote={(notes) =>
+                          saveNote.mutate({
+                            habitId: habit.id,
+                            date: selectedDate,
+                            notes,
+                            checkin: findCheckin(checkins, habit.id, selectedDate),
+                          })
+                        }
                       />
                     ))}
                   </div>

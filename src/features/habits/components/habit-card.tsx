@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Minus,
   MoreHorizontal,
+  NotebookPen,
   Pencil,
   Plus,
   Trash2,
@@ -15,6 +16,7 @@ import type { Habit, HabitCheckin } from "../domain/habit.schema";
 import { HABIT_PERIOD_LABELS } from "../domain/habit.schema";
 import { findCheckin, isCheckinComplete } from "../domain/habit.streak";
 import { HabitHeatmap } from "./habit-heatmap";
+import { HabitNoteDialog } from "./habit-note-dialog";
 import { todayKey } from "@/shared/lib/date-utils";
 import { cn } from "@/shared/lib/utils";
 
@@ -26,6 +28,7 @@ interface HabitCardProps {
   onStep: (delta: number) => void;
   onEdit: () => void;
   onDelete: () => void;
+  onSaveNote: (notes: string) => void;
 }
 
 export function HabitCard({
@@ -36,8 +39,10 @@ export function HabitCard({
   onStep,
   onEdit,
   onDelete,
+  onSaveNote,
 }: HabitCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const checkin = findCheckin(checkins, habit.id, date);
   const completed = isCheckinComplete(habit, checkin);
@@ -115,7 +120,19 @@ export function HabitCard({
               </p>
             </div>
 
-            <div className="relative shrink-0">
+            <div className="relative flex shrink-0 items-center">
+              <button
+                type="button"
+                onClick={() => setNoteOpen(true)}
+                className={cn(
+                  "p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer",
+                  checkin?.notes ? "text-brand" : "text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+                )}
+                aria-label={checkin?.notes ? "Editar nota do dia" : "Adicionar nota do dia"}
+                title={checkin?.notes ? "Editar nota" : "Como foi hoje?"}
+              >
+                <NotebookPen className="w-4 h-4" />
+              </button>
               <button
                 type="button"
                 onClick={() => setMenuOpen((o) => !o)}
@@ -203,8 +220,26 @@ export function HabitCard({
             </div>
           )}
 
+          {checkin?.notes && (
+            <button
+              type="button"
+              onClick={() => setNoteOpen(true)}
+              className="mt-2 block w-full cursor-pointer rounded-lg bg-zinc-100/70 px-2.5 py-1.5 text-left text-xs italic text-zinc-600 line-clamp-2 hover:bg-zinc-100 dark:bg-zinc-800/50 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              “{checkin.notes}”
+            </button>
+          )}
         </div>
       </div>
+
+      <HabitNoteDialog
+        isOpen={noteOpen}
+        onClose={() => setNoteOpen(false)}
+        habitName={`${habit.icon} ${habit.name}`}
+        date={date}
+        initialNote={checkin?.notes}
+        onSave={onSaveNote}
+      />
 
       <HabitHeatmap habit={habit} checkins={checkins} asOf={today} />
 
