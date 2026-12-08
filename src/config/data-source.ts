@@ -46,6 +46,7 @@ import {
 import type { ProfileRepository } from "@/features/profile/data/profile.repository";
 import { createLocalProfileRepository, PROFILE_STORAGE_KEYS } from "@/features/profile/data/profile.local";
 import { createHttpProfileRepository } from "@/features/profile/data/profile.http";
+import { JOURNEY_STORAGE_KEYS } from "@/features/journey/data/journey.keys";
 import { removeKeys } from "@/shared/lib/local-store";
 
 export type DataSource = "local" | "http";
@@ -100,6 +101,7 @@ export function resetLocalData(): void {
     ...Object.values(TASKS_STORAGE_KEYS),
     ...Object.values(FINANCE_STORAGE_KEYS),
     ...Object.values(HABITS_STORAGE_KEYS),
-    ...Object.values(PROFILE_STORAGE_KEYS)
+    ...Object.values(PROFILE_STORAGE_KEYS),
+    ...Object.values(JOURNEY_STORAGE_KEYS)
   );
 }

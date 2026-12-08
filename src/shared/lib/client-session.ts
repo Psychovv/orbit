@@ -1,3 +1,4 @@
+import { JOURNEY_STORAGE_KEYS } from "@/features/journey/data/journey.keys";
 import { PROFILE_STORAGE_KEYS } from "@/features/profile/data/profile.local";
 import { removeKeys } from "./local-store";
 import { peekBrowserQueryClient } from "./query-client";
@@ -11,12 +12,12 @@ function isCloudMode(): boolean {
 
 /**
  * Apaga do navegador os dados da conta: o cache do React Query (tarefas, finanças, hábitos, perfil)
- * e o perfil guardado no localStorage. Sem isso, quem usar o mesmo navegador depois do logout
+ * e o perfil e as celebrações da Jornada guardados no localStorage. Sem isso, quem usar o mesmo navegador depois do logout
  * ainda vê os dados pelo botão Voltar ou ao entrar com outra conta.
  */
 export function clearClientData(): void {
   peekBrowserQueryClient()?.clear();
-  if (isCloudMode()) removeKeys(...Object.values(PROFILE_STORAGE_KEYS));
+  if (isCloudMode()) removeKeys(...Object.values(PROFILE_STORAGE_KEYS), ...Object.values(JOURNEY_STORAGE_KEYS));
 }
 
 let leaving = false;

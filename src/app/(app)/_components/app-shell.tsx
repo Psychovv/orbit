@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { TaskDialogsProvider } from "@/features/tasks/components/task-dialogs";
 import { CommandPaletteProvider } from "@/features/search/components/command-palette-provider";
+import { JourneyProvider } from "@/features/journey/components/journey-provider";
 import { CosmicBackground } from "@/shared/effects/cosmic-background";
 import { QuasarEvent } from "@/shared/effects/quasar-event";
 import { OfflineBanner } from "@/shared/ui/offline-banner";
@@ -20,6 +21,7 @@ export function AppShell({ children, footer }: { children: React.ReactNode; foot
 
   return (
     <TaskDialogsProvider>
+      <JourneyProvider>
       <CommandPaletteProvider>
       <div className="relative min-h-screen flex flex-col transition-colors duration-300">
         {/* Cosmic background with canvas stars & meteors */}
@@ -55,6 +57,7 @@ export function AppShell({ children, footer }: { children: React.ReactNode; foot
         <QuasarEvent />
       </div>
       </CommandPaletteProvider>
+      </JourneyProvider>
     </TaskDialogsProvider>
   );
 }
