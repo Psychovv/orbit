@@ -10,6 +10,7 @@ import { useHabitsSummary } from "@/features/habits/hooks/use-habits-summary";
 import { useProfile, useUpdateProfile } from "@/features/profile/hooks/use-profile";
 import { HomeAlerts } from "@/features/home/components/home-alerts";
 import { WeeklySummaryCard } from "@/features/home/components/weekly-summary-card";
+import { JourneyStrip } from "@/features/journey/components/journey-strip";
 import { GlowCard } from "@/shared/effects/glow-card";
 import { OrbitMark } from "@/shared/ui/orbit-mark";
 
@@ -58,6 +59,8 @@ export function HomeView() {
           Seu hub pessoal. Entre em um módulo e continue de onde parou.
         </p>
       </div>
+
+      <JourneyStrip />
 
       <HomeAlerts />
 

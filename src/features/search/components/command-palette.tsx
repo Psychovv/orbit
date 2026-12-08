@@ -14,6 +14,7 @@ import {
   type LucideIcon,
   Moon,
   Plus,
+  Rocket,
   Search,
   Settings,
   Wallet,
@@ -72,6 +73,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
       { id: "a-tasks", group: "Ações", icon: CheckSquare, title: "Ir para tarefas", extra: ["calendario semana"], run: go("/tasks") },
       { id: "a-finance", group: "Ações", icon: Wallet, title: "Ir para finanças", extra: ["dinheiro gastos extrato"], run: go("/finance") },
       { id: "a-habits", group: "Ações", icon: Flame, title: "Ir para hábitos", extra: ["rotina check-in"], run: go("/habits") },
+      { id: "a-journey", group: "Ações", icon: Rocket, title: "Ir para a Jornada", extra: ["nivel xp missao conquistas classe"], run: go("/journey") },
       { id: "a-settings", group: "Ações", icon: Settings, title: "Configurações", extra: ["perfil backup conta"], run: go("/settings") },
       {
         id: "a-theme",
