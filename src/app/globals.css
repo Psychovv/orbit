@@ -81,3 +81,13 @@ body {
   translate: var(--quasar-shake-x, 0px) var(--quasar-shake-y, 0px);
   transition: none;
 }
+
+/* Brilho correndo na barra de XP da Jornada */
+@keyframes journey-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
