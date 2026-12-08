@@ -2,7 +2,7 @@
 
 import React, { Suspense } from "react";
 import { usePathname } from "next/navigation";
-import { Menu, Calendar, House, Settings, Wallet } from "lucide-react";
+import { Menu, Calendar, House, Rocket, Settings, Wallet } from "lucide-react";
 import { OrbitMark } from "@/shared/ui/orbit-mark";
 import { formatShortMonth } from "@/shared/lib/date-utils";
 import { useTodayTasksSummary } from "@/features/tasks/hooks/use-today-tasks";
@@ -10,6 +10,7 @@ import { useFinanceViewState } from "@/features/finance/hooks/use-finance-view-s
 import { useMonthBalance } from "@/features/finance/hooks/use-month-balance";
 import { formatBRL } from "@/features/finance/domain/money";
 import { SearchButton } from "@/features/search/components/search-button";
+import { LevelChip } from "@/features/journey/components/level-chip";
 import { UserAvatarLink } from "./user-avatar-link";
 
 interface OrbitHeaderProps {
@@ -21,6 +22,7 @@ export function OrbitHeader({ onOpenMobileMenu }: OrbitHeaderProps) {
   const isFinance = pathname.startsWith("/finance");
   const isTasks = pathname.startsWith("/tasks");
   const isSettings = pathname.startsWith("/settings");
+  const isJourney = pathname.startsWith("/journey");
 
   return (
     <header className="sticky top-0 z-20 w-full border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/80 dark:bg-[#090812]/85 backdrop-blur-xl transition-colors">
@@ -62,6 +64,11 @@ export function OrbitHeader({ onOpenMobileMenu }: OrbitHeaderProps) {
                     <Settings className="w-4 h-4 text-brand" />
                     <span>Configurações</span>
                   </>
+                ) : isJourney ? (
+                  <>
+                    <Rocket className="w-4 h-4 text-brand" />
+                    <span>Jornada</span>
+                  </>
                 ) : (
                   <>
                     <House className="w-4 h-4 text-brand" />
@@ -77,6 +84,7 @@ export function OrbitHeader({ onOpenMobileMenu }: OrbitHeaderProps) {
             <Suspense fallback={null}>
               {isFinance ? <BalanceSummary /> : isTasks ? <TasksSummary /> : null}
             </Suspense>
+            <LevelChip />
             <SearchButton />
             <UserAvatarLink />
           </div>
