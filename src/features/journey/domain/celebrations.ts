@@ -33,6 +33,16 @@ export function celebrationFor(seen: SeenState, level: number): Celebration | nu
   return { kind: "level", level };
 }
 
+/**
+ * Põe uma celebração na fila. O despertar já mostra o nível e a classe atuais, então substitui as
+ * subidas automáticas ainda na fila (sem isso, a primeira visita mostrava "Subiu de nível" antes).
+ * Reprises pedidas na tela de classes ficam.
+ */
+export function enqueue<T extends Celebration & { replay?: boolean }>(queue: readonly T[], celebration: T): T[] {
+  if (celebration.kind !== "awakening") return [...queue, celebration];
+  return [...queue.filter((item) => item.replay), celebration];
+}
+
 export function advanceSeen(seen: SeenState, level: number): SeenState {
   if (level <= seen.level) return seen;
   const rank = rankForLevel(level).id;

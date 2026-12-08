@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceSeen, celebrationFor, describeSources, diffXp, parseSeenState, snapshotXp } from "./celebrations";
+import { advanceSeen, celebrationFor, describeSources, diffXp, enqueue, parseSeenState, snapshotXp, type Celebration } from "./celebrations";
 import type { XpEvent } from "./journey";
 
 const seen = { level: 8, rank: "asteroide" as const, awakened: true };
@@ -17,6 +17,22 @@ describe("celebrationFor", () => {
   it("troca a subida de nível pela de classe quando cruza a fronteira", () => {
     expect(celebrationFor(seen, 10)).toEqual({ kind: "rank", level: 10, rank: "lua" });
     expect(celebrationFor(seen, 25)).toEqual({ kind: "rank", level: 25, rank: "planeta" });
+  });
+});
+
+describe("enqueue", () => {
+  type Queued = Celebration & { replay?: boolean };
+  const levelUp: Queued = { kind: "level", level: 3 };
+  const rankUp: Queued = { kind: "rank", level: 5, rank: "asteroide" };
+  const replay: Queued = { kind: "rank", level: 5, rank: "lua", replay: true };
+  const awakening: Queued = { kind: "awakening", level: 5, rank: "asteroide" };
+
+  it("acrescenta no fim", () => {
+    expect(enqueue<Queued>([levelUp], rankUp)).toEqual([levelUp, rankUp]);
+  });
+
+  it("o despertar substitui as subidas automáticas e mantém as reprises", () => {
+    expect(enqueue<Queued>([levelUp, replay, rankUp], awakening)).toEqual([replay, awakening]);
   });
 });
 

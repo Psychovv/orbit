@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { readRaw, writeJson } from "@/shared/lib/local-store";
-import { parseSeenState, type Celebration, type SeenState, type XpGain } from "../domain/celebrations";
+import { enqueue, parseSeenState, type Celebration, type SeenState, type XpGain } from "../domain/celebrations";
 import { JOURNEY_STORAGE_KEYS } from "./journey.keys";
 
 export { JOURNEY_STORAGE_KEYS };
@@ -44,7 +44,7 @@ function set(next: Partial<JourneyUiState>) {
 }
 
 export function enqueueCelebration(celebration: QueuedCelebration) {
-  set({ queue: [...state.queue, celebration] });
+  set({ queue: enqueue(state.queue, celebration) });
 }
 
 export function finishCelebration() {

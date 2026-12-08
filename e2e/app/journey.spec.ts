@@ -17,7 +17,8 @@ test("desperta a Jornada e ganha XP pela missão diária", async ({ page }) => {
   // Primeira visita: o Sistema desperta com a animação da classe atual.
   await page.goto("/journey");
   const awakening = page.getByRole("dialog", { name: /^Despertar:/ });
-  await expect(awakening).toBeVisible();
+  // Aparece depois que todos os dados carregam; runner de CI frio pode demorar.
+  await expect(awakening).toBeVisible({ timeout: 10_000 });
   await awakening.getByRole("button", { name: "Continuar" }).click();
   await expect(awakening).toBeHidden();
 
