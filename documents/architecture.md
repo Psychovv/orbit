@@ -53,7 +53,7 @@ Cada domínio em `src/features/<nome>/` segue o mesmo formato:
 | `hooks/` | Queries e mutações do TanStack Query (com atualização otimista e "Desfazer") |
 | `components/` | UI do módulo |
 
-Domínios: `tasks`, `finance`, `habits`, `home`, `search`, `assistant`, `profile`, `settings`, `admin`.
+Domínios: `tasks`, `finance`, `habits`, `home`, `journey`, `search`, `assistant`, `profile`, `settings`, `admin`.
 
 Estado de visão (semana ou mês, data, categoria, mês das finanças) fica na **URL**, não só em estado React.
 
@@ -67,6 +67,7 @@ Estado de visão (semana ou mês, data, categoria, mês das finanças) fica na *
 | `/tasks` | Semana ou mês, categorias, foco, streak |
 | `/finance` | Mês, fixos a lançar, tendência, tetos de gasto, extrato |
 | `/habits` | Check-ins do dia, matriz semanal e histórico |
+| `/journey` | Jornada: nível, classe, missão diária, conquistas, de onde vem o XP e as regras |
 | `/settings` | Perfil, backup, Open Finance, sessões e exclusão de conta |
 | `/admin` | Painel do dono (404 para os demais) |
 | `/login`, `/signup` | Entrada e cadastro (modo `http`; `/signup` só com `AUTH_MULTI_USER=true`) |
@@ -143,6 +144,7 @@ Ficam em `features/*/domain/`, sem React, com testes ao lado.
 - **Extrato em CSV** (`finance/domain/csv-export.ts`): `;` como separador, vírgula decimal, data DD/MM/AAAA e BOM para o Excel; despesas negativas e textos que começam com `=`, `+`, `-` ou `@` são neutralizados.
 - **Busca global** (`search/domain/search.ts`): sem acentos e caixa, todas as palavras precisam casar; título vale mais que observações e categoria. A paleta carrega os dados só quando abre.
 - **Resumo da semana** (`home/domain/weekly-summary.ts`): tarefas da semana, check-ins até hoje e gastos comparados com os mesmos dias da semana anterior.
+- **Jornada** (`journey/domain/`): o XP é **derivado** de tarefas, hábitos, check-ins, lançamentos, categorias e metas (`buildJourney`), sem tabela nem endpoint próprio, então funciona igual nos modos `local` e `http` e acompanha atualizações otimistas e "Desfazer". Cada ganho é um evento com id estável (`task:<id>`, `habit:<id>:<data>`, `daily:<data>`, `fin-save:<mês>`…), contado no dia local em que aconteceu. As regras ficam em `rules.ts` (a página "Como funciona" lê as mesmas constantes): depois de 10 tarefas no dia cada uma vale 20%, o foco conta até 2h por tarefa, finanças só contam meses fechados. Nível `n` pede `50·(n−1)²` XP no total (`levels.ts`); as classes são faixas de nível (`ranks.ts`). A missão de um dia só vale se não houver tarefa pendente da véspera. As conquistas (`achievements.ts`) guardam a data em que foram alcançadas. O que já foi celebrado (maior nível, classe, despertar) fica no localStorage em `orbit_journey_seen` (`celebrations.ts`), para nada repetir; o primeiro carregamento só grava o estado atual. As animações das classes ficam em `journey/effects/scenes/`, uma cena de canvas por classe sobre o kit de `effects/canvas-kit.ts`, com versão estática para `prefers-reduced-motion`.
 
 ## Orbit AI (Gemini)
 

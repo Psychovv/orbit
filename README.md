@@ -7,6 +7,7 @@ Hub pessoal de organização e finanças: tarefas, dinheiro e hábitos num lugar
 ### Hub
 
 - Saudação com o nome do perfil e atalhos para os módulos, com o status do dia de cada um.
+- Faixa da **Jornada**: nível, classe, barra de XP e a missão do dia.
 - Alertas do dia: tarefas atrasadas (com "Trazer para hoje" em um clique), tetos de gasto estourados ou perto do limite e hábitos pendentes.
 - **Sua semana:** tarefas concluídas e tempo de foco, taxa de check-in dos hábitos e gastos comparados com os mesmos dias da semana anterior.
 - **Busca global** (Ctrl/Cmd+K, `/` ou o botão do cabeçalho): tarefas, lançamentos e hábitos sem diferença de acentos, mais atalhos como "Nova tarefa", ir para um módulo e trocar o tema.
@@ -35,6 +36,14 @@ Hub pessoal de organização e finanças: tarefas, dinheiro e hábitos num lugar
 - Check-in diário de sim/não ou com meta numérica (ex.: 2.000 ml de água), com uma **nota do dia** ("como foi hoje?") que continua mesmo ao desmarcar.
 - Frequência diária, em dias da semana ou meta semanal, organizada por período do dia.
 - Streak estrito, matriz da semana e mapa de calor no estilo GitHub em cada hábito.
+
+### Jornada
+
+- **XP e níveis** a partir do que você já faz: tarefas (pela prioridade, com bônus do checklist e do foco), check-ins de hábito (com bônus de sequência e da meta semanal), missão diária e finanças (mês fechado guardando 10% ou mais, tetos respeitados, meta de economia concluída). Nada é gravado à parte: o XP sai do histórico, então desfazer algo tira o XP que ele deu.
+- **Oito classes cósmicas**, de Poeira Estelar a Quasar, cada uma com a própria animação de ascensão em canvas (a lua passa de nova a cheia, a estrela se acende, a supernova explode, o quasar engole as classes anteriores). As alcançadas podem ser revistas na página; em desenvolvimento, todas.
+- **Missão diária:** concluir as tarefas do dia e os hábitos agendados vale +50 XP. Tarefa de ontem pendente é a penalidade: bloqueia o bônus até ser concluída ou trazida para hoje.
+- 18 **conquistas** (centena de tarefas, 30 dias seguidos de um hábito, semana perfeita, madrugador, mês no azul…), atividade recente, de onde vem o XP e recordes.
+- Aviso de XP ganho no rodapé, "subiu de nível" e ascensão de classe, que esperam o quasar de "dia completo" terminar. O nível aparece no cabeçalho e na barra lateral.
 
 ### Orbit AI
 
@@ -112,7 +121,7 @@ Se o `pnpm build` falhar com aviso do `db-push`, a mudança de schema apagaria d
 ```
 src/
   app/        rotas, layouts, providers e Route Handlers (/api)
-  features/   tasks, finance, habits, home, search, assistant, profile, settings, admin
+  features/   tasks, finance, habits, home, journey, search, assistant, profile, settings, admin
   shared/     UI, efeitos visuais e utilitários
   server/     auth, banco (Drizzle), Pluggy, rate limit
   config/     fonte de dados, auth e CSP
