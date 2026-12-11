@@ -7,5 +7,7 @@ setup("entrar como dono", async ({ page }) => {
   await page.getByPlaceholder("Senha").fill(E2E_PASSWORD);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page).toHaveURL("/");
+  // O Clawd passeia pela parte de baixo da tela e poderia ficar na frente de um clique; e2e/app/clawd.spec.ts o liga.
+  await page.evaluate(() => window.localStorage.setItem("orbit_clawd_enabled", "false"));
   await page.context().storageState({ path: "e2e/.auth/owner.json" });
 });

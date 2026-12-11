@@ -5,6 +5,8 @@ import { ChevronRight, Database, Download, Landmark, LogOut, Palette, RotateCcw,
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { dataSource, resetLocalData } from "@/config/data-source";
+import { ClawdSprite } from "@/features/clawd/components/clawd-sprite";
+import { useClawdEnabled } from "@/features/clawd/data/clawd-preference";
 import { BankConnectionsPanel } from "@/features/finance/components/bank-connections-panel";
 import { ProfileForm } from "@/features/profile/components/profile-form";
 import {
@@ -12,6 +14,7 @@ import {
   downloadOrbitBackup,
   restoreOrbitBackup,
 } from "@/features/settings/data/backup";
+import { Switch } from "@/shared/ui/switch";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { toast } from "@/shared/ui/toast";
 import { leaveToLogin } from "@/shared/lib/client-session";
@@ -20,6 +23,7 @@ export function SettingsView({ isAdmin = false }: { isAdmin?: boolean }) {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<"export" | "import" | "logout-all" | "delete" | null>(null);
+  const [clawdEnabled, setClawdEnabled] = useClawdEnabled();
 
   const handleLogoutAll = async () => {
     if (!window.confirm("Encerrar a sessão em todos os dispositivos, inclusive neste?")) return;
@@ -163,6 +167,20 @@ export function SettingsView({ isAdmin = false }: { isAdmin?: boolean }) {
             </p>
           </div>
           <ThemeToggle />
+        </div>
+        <div className="mt-4 flex items-center justify-between gap-4 border-t border-zinc-100 pt-4 dark:border-zinc-800/80">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D97757]/10">
+              <ClawdSprite action={clawdEnabled ? "idle" : "sleep"} scale={1.5} />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">Clawd</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Mascote em pixel art que passeia pela tela. Clique nele ou arraste.
+              </p>
+            </div>
+          </div>
+          <Switch checked={clawdEnabled} onCheckedChange={setClawdEnabled} label="Mostrar o Clawd" />
         </div>
       </section>
 

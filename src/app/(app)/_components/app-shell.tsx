@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { TaskDialogsProvider } from "@/features/tasks/components/task-dialogs";
+import { Clawd } from "@/features/clawd/components/clawd";
+import { useClawdEnabled } from "@/features/clawd/data/clawd-preference";
 import { CommandPaletteProvider } from "@/features/search/components/command-palette-provider";
 import { JourneyProvider } from "@/features/journey/components/journey-provider";
 import { CosmicBackground } from "@/shared/effects/cosmic-background";
@@ -17,6 +19,7 @@ export function AppShell({ children, footer }: { children: React.ReactNode; foot
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useLocalBoolean("orbit_sidebar_collapsed");
   const toggleCollapse = () => setIsSidebarCollapsed(!isSidebarCollapsed);
+  const [isClawdEnabled] = useClawdEnabled();
   useDayCompleteQuasar();
 
   return (
@@ -53,6 +56,8 @@ export function AppShell({ children, footer }: { children: React.ReactNode; foot
 
           {footer}
         </div>
+
+        {isClawdEnabled ? <Clawd sidebarWidth={isSidebarCollapsed ? 72 : 256} /> : null}
 
         <QuasarEvent />
       </div>

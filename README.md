@@ -51,6 +51,13 @@ Hub pessoal de organização e finanças: tarefas, dinheiro e hábitos num lugar
 - Cria, edita, conclui e exclui itens, com revisão antes de aplicar mudanças em lote.
 - Usa o Google Gemini, com respostas locais para pedidos simples quando a IA não responde. Limite de 20 pedidos por minuto e 300 por dia por usuário.
 
+### Clawd
+
+- Mascote em pixel art que passeia pela parte de baixo da tela, evitando a barra lateral. Liga e desliga em Configurações › Aparência (vem ligado; a escolha fica neste navegador).
+- Anda, pula, olha em volta, investiga com a lupa, programa numa mesinha com código rolando na tela, observa estrelas no telescópio, toma café, lê, dança, acena e dorme. Os olhos seguem o cursor.
+- Clique para um carinho; arraste para pegá-lo no colo e solte para ele cair. Comenta a página aberta, comemora o XP ganho e o "dia completo", dorme depois de 1min30 sem uso e acorda quando você volta.
+- Com "reduzir movimento" no sistema, fica no lugar: sem passeios, pulos nem dança.
+
 ### Conta e dados
 
 - **Uso pessoal (padrão) no modo `http`:** só o dono entra, pelas variáveis `AUTH_EMAIL`/`AUTH_PASSWORD` ou pelo Google com o mesmo e-mail. Sem cadastro.
