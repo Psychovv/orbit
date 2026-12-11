@@ -8,11 +8,18 @@ import {
   clamp,
   eyeOffset,
   facingWithRoom,
+  isPerchUsable,
+  landingPerch,
+  leapDuration,
+  leapPosition,
+  perchStand,
   phraseFor,
   pickNextAction,
+  pickPerch,
   pickWalkTarget,
   routePhrase,
   stepFall,
+  type Perch,
 } from "./behavior";
 
 /** Sorteio previsível: devolve os valores em sequência, repetindo o último. */
@@ -24,7 +31,7 @@ function sequence(...values: number[]) {
 describe("pickNextAction", () => {
   it("covers every action across the roll", () => {
     const seen = new Set<string>();
-    for (let roll = 0; roll < 1; roll += 0.005) seen.add(pickNextAction(null, () => roll));
+    for (let roll = 0; roll < 1; roll += 0.005) seen.add(pickNextAction(null, () => roll, { canLeap: true }));
     expect([...seen].sort()).toEqual([...BRAIN_ACTIONS].sort());
   });
 
@@ -37,7 +44,9 @@ describe("pickNextAction", () => {
 
   it("leaves out walking, jumping and dancing under reduced motion", () => {
     for (let roll = 0; roll < 1; roll += 0.01) {
-      expect(["walk", "jump", "dance"]).not.toContain(pickNextAction(null, () => roll, { reducedMotion: true }));
+      expect(["walk", "jump", "dance", "leap"]).not.toContain(
+        pickNextAction(null, () => roll, { reducedMotion: true, canLeap: true })
+      );
     }
   });
 
@@ -49,6 +58,21 @@ describe("pickNextAction", () => {
 
   it("returns the last candidate when the roll reaches the top", () => {
     expect(pickNextAction(null, () => 0.9999999)).toBe("wave");
+    expect(pickNextAction(null, () => 0.9999999, { canLeap: true })).toBe("leap");
+  });
+
+  it("only leaps from the floor when there is a card to land on", () => {
+    for (let roll = 0; roll < 1; roll += 0.01) {
+      expect(pickNextAction(null, () => roll)).not.toBe("leap");
+    }
+  });
+
+  it("can always leap down from a card, and leaves the desk and telescope behind", () => {
+    const seen = new Set<string>();
+    for (let roll = 0; roll < 1; roll += 0.005) seen.add(pickNextAction(null, () => roll, { perched: true }));
+    expect(seen.has("leap")).toBe(true);
+    expect(seen.has("computer")).toBe(false);
+    expect(seen.has("telescope")).toBe(false);
   });
 });
 
@@ -57,6 +81,7 @@ describe("actionDuration", () => {
     expect(actionDuration("walk", () => 0.5)).toBeNull();
     expect(actionDuration("fall", () => 0.5)).toBeNull();
     expect(actionDuration("dangle", () => 0.5)).toBeNull();
+    expect(actionDuration("leap", () => 0.5)).toBeNull();
   });
 
   it("stays within the range of the action", () => {
@@ -160,5 +185,104 @@ describe("routePhrase", () => {
   it("does not match a prefix of another word", () => {
     expect(routePhrase("/tasksx", () => 0)).toBeNull();
     expect(routePhrase("/admin", () => 0)).toBeNull();
+  });
+});
+
+const viewport = { width: 1280, height: 720, headerBottom: 64 };
+const sprite = { width: 60, height: 48 };
+const card = (left: number, right: number, top: number): Perch => ({ left, right, top });
+
+describe("isPerchUsable", () => {
+  it("accepts a visible, wide card with room above", () => {
+    expect(isPerchUsable(card(300, 600, 400), viewport, sprite)).toBe(true);
+  });
+
+  it("rejects narrow cards, cards under the header and cards at the floor or off screen", () => {
+    expect(isPerchUsable(card(300, 360, 400), viewport, sprite)).toBe(false);
+    expect(isPerchUsable(card(300, 600, 100), viewport, sprite)).toBe(false);
+    expect(isPerchUsable(card(300, 600, 700), viewport, sprite)).toBe(false);
+    expect(isPerchUsable(card(300, 600, 900), viewport, sprite)).toBe(false);
+    expect(isPerchUsable(card(1300, 1600, 400), viewport, sprite)).toBe(false);
+  });
+});
+
+describe("perchStand", () => {
+  it("keeps him on top of the card", () => {
+    expect(perchStand(card(300, 600, 400), viewport, sprite)).toEqual({ minX: 304, maxX: 536, y: 320 });
+  });
+});
+
+describe("pickPerch", () => {
+  const perches = [card(300, 600, 400), card(700, 1000, 300), card(300, 360, 400)];
+
+  it("picks a usable card and a landing spot on it", () => {
+    const pick = pickPerch(perches, { x: 400, y: 0 }, viewport, sprite, () => 0)!;
+    expect(pick).toEqual({ index: 0, x: 304, y: 320 });
+  });
+
+  it("skips the card he is on and the unusable ones", () => {
+    const pick = pickPerch(perches, { x: 400, y: 320 }, viewport, sprite, () => 0.99, 0)!;
+    expect(pick.index).toBe(1);
+    expect(pick.x).toBeGreaterThanOrEqual(704);
+    expect(pick.x).toBeLessThanOrEqual(936);
+  });
+
+  it("prefers nearby cards", () => {
+    let near = 0;
+    for (let roll = 0; roll < 1; roll += 0.01) {
+      if (pickPerch(perches, { x: 350, y: 0 }, viewport, sprite, () => roll)!.index === 0) near++;
+    }
+    expect(near).toBeGreaterThan(50);
+  });
+
+  it("returns null when nothing fits", () => {
+    expect(pickPerch([card(300, 360, 400)], { x: 0, y: 0 }, viewport, sprite, () => 0)).toBeNull();
+  });
+});
+
+describe("leapDuration", () => {
+  it("grows with the distance, within limits", () => {
+    expect(leapDuration(0, 0)).toBe(520);
+    expect(leapDuration(300, 200)).toBeGreaterThan(leapDuration(100, 50));
+    expect(leapDuration(5000, 5000)).toBe(1100);
+  });
+});
+
+describe("leapPosition", () => {
+  it("starts and ends at the two points", () => {
+    const from = { x: 100, y: 0 };
+    const to = { x: 400, y: 300 };
+    expect(leapPosition(from, to, 0)).toEqual(from);
+    const end = leapPosition(from, to, 1);
+    expect(end.x).toBeCloseTo(400);
+    expect(end.y).toBeCloseTo(300);
+  });
+
+  it("rises above the higher point along the way", () => {
+    const from = { x: 0, y: 0 };
+    const to = { x: 300, y: 300 };
+    const peak = Math.max(...Array.from({ length: 101 }, (_, i) => leapPosition(from, to, i / 100).y));
+    expect(peak).toBeGreaterThan(300);
+    const down = Math.max(...Array.from({ length: 101 }, (_, i) => leapPosition(to, from, i / 100).y));
+    expect(down).toBeGreaterThan(300);
+  });
+
+  it("arcs even on a flat jump", () => {
+    expect(leapPosition({ x: 0, y: 100 }, { x: 200, y: 100 }, 0.5).y).toBeCloseTo(128);
+  });
+});
+
+describe("landingPerch", () => {
+  const perches = [card(300, 600, 400), card(300, 600, 250)];
+
+  it("catches him on the highest card he falls through", () => {
+    // y acima do chão: card 0 em 320, card 1 em 470
+    expect(landingPerch(perches, 400, 500, 300, viewport, sprite)).toBe(1);
+    expect(landingPerch(perches, 400, 400, 300, viewport, sprite)).toBe(0);
+  });
+
+  it("lets him fall past cards he is not above", () => {
+    expect(landingPerch(perches, 100, 500, 300, viewport, sprite)).toBeNull();
+    expect(landingPerch(perches, 400, 300, 200, viewport, sprite)).toBeNull();
   });
 });

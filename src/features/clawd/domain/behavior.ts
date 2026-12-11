@@ -19,6 +19,7 @@ export const BRAIN_ACTIONS = [
   "dance",
   "sleep",
   "wave",
+  "leap",
 ] as const;
 
 export type BrainAction = (typeof BRAIN_ACTIONS)[number];
@@ -41,10 +42,11 @@ const WEIGHTS: Record<BrainAction, number> = {
   dance: 4,
   sleep: 3,
   wave: 4,
+  leap: 25,
 };
 
 /** Ações que tiram o Clawd do lugar ou chacoalham a tela: fora quando o sistema pede menos movimento. */
-const MOTION_HEAVY: ReadonlySet<BrainAction> = new Set(["walk", "jump", "dance"]);
+const MOTION_HEAVY: ReadonlySet<BrainAction> = new Set(["walk", "jump", "dance", "leap"]);
 
 /** Ações com um objeto ao lado (mesa, telescópio): precisam de espaço para o lado em que ele olha. */
 export const PROP_ACTIONS: ReadonlySet<ClawdAction> = new Set(["computer", "telescope"]);
@@ -52,7 +54,7 @@ export const PROP_ACTIONS: ReadonlySet<ClawdAction> = new Set(["computer", "tele
 /** Duração de um pulo (a animação em CSS usa o mesmo valor). */
 export const HOP_MS = 600;
 
-const DURATIONS: Record<Exclude<ClawdAction, "walk" | "fall" | "dangle">, [number, number]> = {
+const DURATIONS: Record<Exclude<ClawdAction, "walk" | "fall" | "dangle" | "leap">, [number, number]> = {
   idle: [2500, 5000],
   look: [3000, 4500],
   inspect: [4000, 6500],
@@ -76,15 +78,23 @@ export interface PickOptions {
   reducedMotion?: boolean;
   /** Há quanto tempo a pessoa não mexe em nada. */
   inactiveMs?: number;
+  /** Está em cima de um card: sem mesa nem telescópio, que não cabem. */
+  perched?: boolean;
+  /** Há um card para onde pular (do chão). De cima de um card, sempre dá para pular para o chão. */
+  canLeap?: boolean;
 }
 
 /** Sorteia a próxima ação, pelo peso, sem repetir a anterior (andar pode repetir). */
 export function pickNextAction(previous: ClawdAction | null, random: Random, options: PickOptions = {}): BrainAction {
   if ((options.inactiveMs ?? 0) >= DROWSY_AFTER_MS) return "sleep";
 
-  const candidates = BRAIN_ACTIONS.filter(
-    (action) => (action === "walk" || action !== previous) && !(options.reducedMotion && MOTION_HEAVY.has(action))
-  );
+  const candidates = BRAIN_ACTIONS.filter((action) => {
+    if (action !== "walk" && action === previous) return false;
+    if (options.reducedMotion && MOTION_HEAVY.has(action)) return false;
+    if (options.perched && PROP_ACTIONS.has(action)) return false;
+    if (action === "leap" && !options.perched && !options.canLeap) return false;
+    return true;
+  });
   const total = candidates.reduce((sum, action) => sum + WEIGHTS[action], 0);
   let roll = random() * total;
   for (const action of candidates) {
@@ -94,9 +104,9 @@ export function pickNextAction(previous: ClawdAction | null, random: Random, opt
   return candidates[candidates.length - 1];
 }
 
-/** Quanto tempo a ação dura, em ms. Andar, cair e ser arrastado acabam por conta própria: `null`. */
+/** Quanto tempo a ação dura, em ms. Andar, pular para um card, cair e ser arrastado acabam por conta própria: `null`. */
 export function actionDuration(action: ClawdAction, random: Random): number | null {
-  if (action === "walk" || action === "fall" || action === "dangle") return null;
+  if (action === "walk" || action === "leap" || action === "fall" || action === "dangle") return null;
   const [min, max] = DURATIONS[action];
   if (action === "jump") {
     const hops = Math.round(min / HOP_MS + random() * ((max - min) / HOP_MS));
@@ -180,6 +190,7 @@ const PHRASES: Partial<Record<ClawdAction, { chance: number; lines: string[] }>>
   inspect: { chance: 0.6, lines: ["investigando…", "uma pista!", "elementar."] },
   wave: { chance: 1, lines: ["oi!", "olá!", "e aí?"] },
   dance: { chance: 0.4, lines: ["♪ ♫", "bora!"] },
+  leap: { chance: 0.3, lines: ["upa!", "hop!", "lá vou eu!"] },
   pet: {
     chance: 1,
     lines: ["ei!", "isso faz cócegas", "tô ocupado aqui…", "beep boop", "me arrasta!", "<3", "oi de novo!"],
@@ -207,4 +218,129 @@ export function routePhrase(pathname: string, random: Random): string | null {
   if (!match) return pathname === "/" ? "de volta ao hub!" : null;
   const lines = match[1];
   return lines[Math.floor(random() * lines.length) % lines.length];
+}
+
+/* ---------- Cards (poleiros) ---------- */
+
+/** Atributo que marca um elemento onde o Clawd pode subir. */
+export const PERCH_ATTRIBUTE = "data-clawd-perch";
+
+/** Retângulo de um card na tela, em px a partir do canto de cima da janela. */
+export interface Perch {
+  left: number;
+  right: number;
+  top: number;
+}
+
+export interface Viewport {
+  width: number;
+  height: number;
+  /** Base do cabeçalho fixo: card escondido atrás dele não conta. */
+  headerBottom: number;
+}
+
+export interface SpriteBox {
+  width: number;
+  height: number;
+}
+
+/** Card visível, largo o bastante e com espaço para ele em pé acima, sem passar do cabeçalho. */
+export function isPerchUsable(perch: Perch, viewport: Viewport, sprite: SpriteBox): boolean {
+  return (
+    perch.right - perch.left >= sprite.width + 16 &&
+    perch.top - sprite.height >= viewport.headerBottom + 4 &&
+    perch.top <= viewport.height - 40 &&
+    perch.right > 0 &&
+    perch.left < viewport.width
+  );
+}
+
+/** Onde ele fica em cima de um card: limites para o canto esquerdo do sprite e altura acima do chão. */
+export function perchStand(perch: Perch, viewport: Viewport, sprite: SpriteBox) {
+  return {
+    minX: perch.left + 4,
+    maxX: Math.max(perch.left + 4, perch.right - sprite.width - 4),
+    y: viewport.height - perch.top,
+  };
+}
+
+/**
+ * Sorteia um card para pular, de preferência perto de onde ele está.
+ * `from.y` é a altura acima do chão. Devolve o índice e o ponto de pouso, ou `null` se nenhum serve.
+ */
+export function pickPerch(
+  perches: Perch[],
+  from: { x: number; y: number },
+  viewport: Viewport,
+  sprite: SpriteBox,
+  random: Random,
+  exclude = -1
+): { index: number; x: number; y: number } | null {
+  const options = perches.flatMap((perch, index) => {
+    if (index === exclude || !isPerchUsable(perch, viewport, sprite)) return [];
+    const stand = perchStand(perch, viewport, sprite);
+    const nearestX = clamp(from.x, stand.minX, stand.maxX);
+    const distance = Math.hypot(nearestX - from.x, stand.y - from.y);
+    return [{ index, stand, weight: 1 / (1 + distance / 200) }];
+  });
+  if (options.length === 0) return null;
+
+  const total = options.reduce((sum, option) => sum + option.weight, 0);
+  let roll = random() * total;
+  const chosen = options.find((option) => (roll -= option.weight) < 0) ?? options[options.length - 1];
+  const x = Math.round(chosen.stand.minX + random() * (chosen.stand.maxX - chosen.stand.minX));
+  return { index: chosen.index, x, y: chosen.stand.y };
+}
+
+/** Pausa agachado antes de pular, em ms (a animação em CSS usa o mesmo valor). */
+export const CROUCH_MS = 160;
+
+/** Tempo no ar, maior para pulos mais longos. */
+export function leapDuration(dx: number, dy: number): number {
+  return Math.round(clamp(420 + Math.hypot(dx, dy) * 0.55, 520, 1100));
+}
+
+/**
+ * Posição no arco do pulo, `t` de 0 a 1. Uma parábola que passa pelos dois pontos
+ * e sobe um pouco acima do mais alto, como um pulo de verdade. `y` é a altura acima do chão.
+ */
+export function leapPosition(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  t: number
+): { x: number; y: number } {
+  const p = clamp(t, 0, 1);
+  const lift = 28 + Math.abs(to.y - from.y) * 0.12;
+  const d = Math.max(from.y, to.y) + lift - from.y;
+  const e = to.y - from.y;
+  // y(t) = y0 + b·t − a·t², com y(1) = y1 e o pico em max(y0, y1) + lift.
+  const a = (4 * d - 2 * e + Math.sqrt((4 * d - 2 * e) ** 2 - 4 * e * e)) / 2;
+  const b = a + e;
+  return { x: from.x + (to.x - from.x) * p, y: from.y + b * p - a * p * p };
+}
+
+/**
+ * Caindo de `prevY` para `nextY` (alturas acima do chão), ele passa pela borda de cima de algum card?
+ * Vale o card mais alto cruzado com o meio do sprite em cima dele. Devolve o índice ou `null`.
+ */
+export function landingPerch(
+  perches: Perch[],
+  x: number,
+  prevY: number,
+  nextY: number,
+  viewport: Viewport,
+  sprite: SpriteBox
+): number | null {
+  const center = x + sprite.width / 2;
+  let best: number | null = null;
+  let bestY = -Infinity;
+  perches.forEach((perch, index) => {
+    if (!isPerchUsable(perch, viewport, sprite)) return;
+    const y = viewport.height - perch.top;
+    if (prevY >= y && nextY <= y && center >= perch.left && center <= perch.right && y > bestY) {
+      best = index;
+      bestY = y;
+    }
+  });
+  return best;
 }

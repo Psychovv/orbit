@@ -18,7 +18,7 @@ export function JourneyStrip() {
 
   return (
     <Link href="/journey" className="group relative mb-6 block" style={rankVars(rank)}>
-      <GlowCard glowColor="purple" className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
+      <GlowCard data-clawd-perch="" glowColor="purple" className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
         <div className="flex items-center gap-4 sm:flex-1">
           <RankEmblem rank={rank.id} size={52} glow />
           <div className="min-w-0 flex-1">

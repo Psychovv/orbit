@@ -131,6 +131,7 @@ export function SettingsView({ isAdmin = false }: { isAdmin?: boolean }) {
       {isAdmin ? (
         <Link
           href="/admin"
+          data-clawd-perch=""
           className="flex items-center justify-between gap-4 rounded-2xl border border-brand/30 bg-brand/5 p-4 sm:p-5 transition-colors hover:bg-brand/10"
         >
           <div className="flex items-center gap-3">
@@ -146,7 +147,7 @@ export function SettingsView({ isAdmin = false }: { isAdmin?: boolean }) {
         </Link>
       ) : null}
 
-      <section className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-[#100e1e]/70 backdrop-blur-md p-4 sm:p-5 shadow-2xs">
+      <section data-clawd-perch="" className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-[#100e1e]/70 backdrop-blur-md p-4 sm:p-5 shadow-2xs">
         <div className="mb-4 flex items-center gap-2 border-b border-zinc-100 dark:border-zinc-800/80 pb-3">
           <User className="h-4 w-4 text-brand" />
           <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Perfil</h2>
@@ -154,7 +155,7 @@ export function SettingsView({ isAdmin = false }: { isAdmin?: boolean }) {
         <ProfileForm />
       </section>
 
-      <section className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-[#100e1e]/70 backdrop-blur-md p-4 sm:p-5 shadow-2xs">
+      <section data-clawd-perch="" className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-[#100e1e]/70 backdrop-blur-md p-4 sm:p-5 shadow-2xs">
         <div className="mb-4 flex items-center gap-2 border-b border-zinc-100 dark:border-zinc-800/80 pb-3">
           <Palette className="h-4 w-4 text-brand" />
           <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Aparência</h2>
@@ -185,7 +186,7 @@ export function SettingsView({ isAdmin = false }: { isAdmin?: boolean }) {
       </section>
 
       {dataSource === "http" ? (
-        <section className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-[#100e1e]/70 backdrop-blur-md p-4 sm:p-5 shadow-2xs">
+        <section data-clawd-perch="" className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-[#100e1e]/70 backdrop-blur-md p-4 sm:p-5 shadow-2xs">
           <div className="mb-4 flex items-center gap-2 border-b border-zinc-100 dark:border-zinc-800/80 pb-3">
             <Landmark className="h-4 w-4 text-brand" />
             <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Contas bancárias</h2>
@@ -194,7 +195,7 @@ export function SettingsView({ isAdmin = false }: { isAdmin?: boolean }) {
         </section>
       ) : null}
 
-      <section className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-[#100e1e]/70 backdrop-blur-md p-4 sm:p-5 shadow-2xs">
+      <section data-clawd-perch="" className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-[#100e1e]/70 backdrop-blur-md p-4 sm:p-5 shadow-2xs">
         <div className="mb-4 flex items-center gap-2 border-b border-zinc-100 dark:border-zinc-800/80 pb-3">
           <Database className="h-4 w-4 text-brand" />
           <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Dados</h2>
@@ -276,7 +277,7 @@ export function SettingsView({ isAdmin = false }: { isAdmin?: boolean }) {
       </section>
 
       {dataSource === "http" ? (
-        <section className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-[#100e1e]/70 backdrop-blur-md p-4 sm:p-5 shadow-2xs">
+        <section data-clawd-perch="" className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-[#100e1e]/70 backdrop-blur-md p-4 sm:p-5 shadow-2xs">
           <div className="mb-4 flex items-center gap-2 border-b border-zinc-100 dark:border-zinc-800/80 pb-3">
             <ShieldAlert className="h-4 w-4 text-brand" />
             <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Conta e segurança</h2>

@@ -95,7 +95,7 @@ export function HomeView() {
 
           return (
             <Link key={module.href} href={module.href} className="group block">
-              <GlowCard glowColor={module.glow} className="h-full p-6 sm:p-7">
+              <GlowCard data-clawd-perch="" glowColor={module.glow} className="h-full p-6 sm:p-7">
                 <div className="flex items-start justify-between gap-4">
                   <span className={iconClass}>
                     <Icon className="h-6 w-6" />

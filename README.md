@@ -55,7 +55,8 @@ Hub pessoal de organização e finanças: tarefas, dinheiro e hábitos num lugar
 
 - Mascote em pixel art que passeia pela parte de baixo da tela, evitando a barra lateral. Liga e desliga em Configurações › Aparência (vem ligado; a escolha fica neste navegador).
 - Anda, pula, olha em volta, investiga com a lupa, programa numa mesinha com código rolando na tela, observa estrelas no telescópio, toma café, lê, dança, acena e dorme. Os olhos seguem o cursor.
-- Clique para um carinho; arraste para pegá-lo no colo e solte para ele cair. Comenta a página aberta, comemora o XP ganho e o "dia completo", dorme depois de 1min30 sem uso e acorda quando você volta.
+- De vez em quando pula para cima dos cards do hub e das Configurações: anda, lê ou cochila lá em cima, pula para outro card ou volta para o chão. Se o card sair da tela, ele cai.
+- Clique para um carinho; arraste para pegá-lo no colo e solte para ele cair (solto sobre um card, ele fica lá em cima). Comenta a página aberta, comemora o XP ganho e o "dia completo", dorme depois de 1min30 sem uso e acorda quando você volta.
 - Com "reduzir movimento" no sistema, fica no lugar: sem passeios, pulos nem dança.
 
 ### Conta e dados

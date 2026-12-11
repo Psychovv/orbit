@@ -528,6 +528,35 @@
   }
 }
 
+/* ---------- Pulando para um card ---------- */
+
+/* Agacha (CROUCH_MS em behavior.ts) e estica no ar, braços para cima. */
+.sprite[data-action="leap"] .whole {
+  animation: crouch 160ms ease-out 1;
+}
+
+@keyframes crouch {
+  0% {
+    transform: none;
+  }
+  70% {
+    transform: scale(1.2, 0.75);
+  }
+  100% {
+    transform: scale(0.9, 1.1);
+  }
+}
+
+.sprite[data-action="leap"] .armL,
+.sprite[data-action="leap"] .armR {
+  transform: translateY(-3px);
+}
+
+.sprite[data-action="leap"] .legsA,
+.sprite[data-action="leap"] .legsB {
+  transform: translateY(-1px);
+}
+
 /* ---------- Arrastado, caindo e pousando ---------- */
 
 .sprite[data-action="dangle"] .whole {
@@ -576,7 +605,7 @@
 
 .bubble {
   position: absolute;
-  bottom: calc(100% + 10px);
+  bottom: calc(100% + 6px);
   white-space: nowrap;
   animation: pop 180ms ease-out;
 }

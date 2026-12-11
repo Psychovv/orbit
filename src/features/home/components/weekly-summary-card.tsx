@@ -43,7 +43,7 @@ export function WeeklySummaryCard() {
         Sua semana
       </h2>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Link href="/tasks" className={tile}>
+        <Link href="/tasks" data-clawd-perch="" className={tile}>
           <p className={label}>
             <CheckSquare className="h-3.5 w-3.5 text-brand" />
             Tarefas
@@ -62,7 +62,7 @@ export function WeeklySummaryCard() {
           <Meter value={percent(tasks.completed, tasks.total)} className="bg-brand" />
         </Link>
 
-        <Link href="/habits" className={tile}>
+        <Link href="/habits" data-clawd-perch="" className={tile}>
           <p className={label}>
             <Flame className="h-3.5 w-3.5 text-amber-500" />
             Hábitos
@@ -76,7 +76,7 @@ export function WeeklySummaryCard() {
           <Meter value={percent(habits.completed, habits.scheduled)} className="bg-amber-500" />
         </Link>
 
-        <Link href="/finance" className={tile}>
+        <Link href="/finance" data-clawd-perch="" className={tile}>
           <p className={label}>
             <Wallet className="h-3.5 w-3.5 text-emerald-500" />
             Gastos
