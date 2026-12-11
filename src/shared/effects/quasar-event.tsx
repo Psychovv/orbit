@@ -372,19 +372,6 @@ export function QuasarEvent() {
     };
   }, []);
 
-  return (
-    <>
-      {/* Só em desenvolvimento: em produção o botão cobria a página; o atalho Alt+Shift+Q continua. */}
-      {process.env.NODE_ENV !== "production" && (
-        <button
-          type="button"
-          onClick={() => triggerQuasarEvent()}
-          className="fixed bottom-5 right-5 z-40 rounded-full border border-brand/30 bg-white/80 dark:bg-[#100e1e]/80 px-3 py-1.5 text-xs font-semibold text-brand shadow-lg backdrop-blur-md transition-colors hover:bg-brand hover:text-white cursor-pointer"
-        >
-          Testar quasar
-        </button>
-      )}
-      {runKey !== null && <QuasarOverlay key={runKey} onDone={finish} />}
-    </>
-  );
+  // Sem botão de teste: o atalho Alt+Shift+Q dispara o quasar.
+  return runKey !== null ? <QuasarOverlay key={runKey} onDone={finish} /> : null;
 }
