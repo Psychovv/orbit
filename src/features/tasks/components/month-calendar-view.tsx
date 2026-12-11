@@ -37,7 +37,7 @@ export function MonthCalendarView({
   const tasksByDate = useMemo(() => groupByDate(tasks), [tasks]);
 
   return (
-    <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-[#100e1e]/70 backdrop-blur-md overflow-hidden shadow-xs">
+    <div data-clawd-perch="" className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-[#100e1e]/70 backdrop-blur-md overflow-hidden shadow-xs">
       {/* Weekday Header */}
       <div className="grid grid-cols-7 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-zinc-900/50">
         {WEEK_HEADER_NAMES.map((name, idx) => (

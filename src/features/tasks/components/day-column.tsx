@@ -39,6 +39,7 @@ export function DayColumn({
   return (
     <div
       ref={setNodeRef}
+      data-clawd-perch=""
       className={cn(
         "flex flex-col rounded-2xl p-4.5 transition-all duration-200 shrink-0",
         "w-[310px] sm:w-[325px] md:w-[340px]", // Generous width ensuring task texts never feel squeezed

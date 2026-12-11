@@ -660,3 +660,578 @@
     opacity: 0;
   }
 }
+
+/* ---------- Lanche de estrela (tempos em EAT, behavior.ts: 5,6s) ----------
+ * 0–9%: olha para a estrela · 9–21%: inspira de boca aberta (a estrela vem) · 21–50%: mastiga
+ * 50–77%: brilha · 77–88%: cospe a estrela de volta · 88–100%: satisfeito
+ */
+
+.sprite[data-action="eat"] .eyesLook {
+  animation: eatEyes 5.6s steps(1, end) forwards;
+}
+
+@keyframes eatEyes {
+  0% {
+    transform: translateY(-1px);
+  }
+  21.4% {
+    transform: none;
+  }
+  76.8% {
+    transform: translateY(-1px);
+  }
+  88.4% {
+    transform: none;
+  }
+}
+
+.sprite[data-action="eat"] .eyesBlink {
+  animation: eatBlink 5.6s steps(1, end) forwards;
+}
+
+@keyframes eatBlink {
+  0% {
+    transform: none;
+  }
+  21.4% {
+    transform: scaleY(0.5);
+  }
+  50% {
+    transform: none;
+  }
+  88.4% {
+    transform: scaleY(0.5);
+  }
+}
+
+.mouth {
+  transform-origin: 50% 0%;
+  opacity: 0;
+}
+
+.sprite[data-action="eat"] .mouth {
+  animation: eatMouth 5.6s steps(1, end) forwards;
+}
+
+@keyframes eatMouth {
+  0% {
+    opacity: 0;
+  }
+  8.9% {
+    opacity: 1;
+    transform: scaleY(2);
+  }
+  21.4%,
+  29%,
+  37%,
+  45% {
+    opacity: 1;
+    transform: none;
+  }
+  25%,
+  33%,
+  41%,
+  49% {
+    opacity: 0;
+  }
+  76.8% {
+    opacity: 1;
+    transform: scaleY(2);
+  }
+  88.4% {
+    opacity: 0;
+  }
+}
+
+.glow {
+  opacity: 0;
+  animation: glow 5.6s ease-in-out forwards;
+}
+
+@keyframes glow {
+  0%,
+  50% {
+    opacity: 0;
+  }
+  53% {
+    opacity: 0.6;
+  }
+  59% {
+    opacity: 0.25;
+  }
+  65% {
+    opacity: 0.65;
+  }
+  71% {
+    opacity: 0.3;
+  }
+  75% {
+    opacity: 0.5;
+  }
+  78%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.glowSparkle {
+  opacity: 0;
+  animation: glowSparkle 5.6s steps(1, end) forwards;
+}
+
+@keyframes glowSparkle {
+  0% {
+    opacity: 0;
+  }
+  52%,
+  60%,
+  68% {
+    opacity: 1;
+  }
+  56%,
+  64%,
+  72%,
+  77% {
+    opacity: 0;
+  }
+}
+
+.sprite[data-action="eat"] .whole {
+  animation: eatBody 5.6s ease-in-out forwards;
+}
+
+@keyframes eatBody {
+  0%,
+  8.9% {
+    transform: none;
+  }
+  12%,
+  21% {
+    transform: scale(1.08, 0.94);
+  }
+  24%,
+  67% {
+    transform: none;
+  }
+  70% {
+    transform: translateY(-3px);
+  }
+  73% {
+    transform: none;
+  }
+  76.8% {
+    transform: scale(1.1, 0.9);
+  }
+  80% {
+    transform: translateY(-2px) scale(0.95, 1.08);
+  }
+  88.4%,
+  100% {
+    transform: none;
+  }
+}
+
+/* ---------- Malhando (agachamento) ---------- */
+
+.sprite[data-action="workout"] .torso {
+  animation: sink2 1.2s steps(1, end) infinite;
+}
+
+@keyframes sink2 {
+  0% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(2px);
+  }
+}
+
+.sprite[data-action="workout"] .armL,
+.sprite[data-action="workout"] .armR {
+  animation: armsForward 1.2s steps(1, end) infinite;
+}
+
+@keyframes armsForward {
+  0% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.sweat {
+  animation: sweat 1.6s ease-in infinite;
+}
+
+@keyframes sweat {
+  0% {
+    transform: none;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(5px);
+    opacity: 0;
+  }
+}
+
+/* ---------- Malabarismo ---------- */
+
+.ball {
+  animation: juggle 1.5s linear infinite;
+}
+
+@keyframes juggle {
+  0% {
+    transform: none;
+  }
+  12.5% {
+    transform: translate(3px, -8px);
+  }
+  25% {
+    transform: translate(7px, -11px);
+  }
+  37.5% {
+    transform: translate(11px, -8px);
+  }
+  50% {
+    transform: translate(14px, 0);
+  }
+  75% {
+    transform: translate(7px, 2px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.sprite[data-action="juggle"] .armL {
+  animation: step 0.75s steps(1, end) infinite;
+}
+
+.sprite[data-action="juggle"] .armR {
+  animation: step 0.75s steps(1, end) -0.375s infinite;
+}
+
+.sprite[data-action="juggle"] .eyesLook {
+  transform: translateY(-1px);
+}
+
+/* ---------- Balão (sobe; quando estoura, ele cai) ---------- */
+
+.sprite[data-action="balloon"] .armR {
+  transform: translateY(-2px);
+}
+
+.sprite[data-action="balloon"] .legsA {
+  animation: step 0.3s steps(1, end) infinite;
+}
+
+.sprite[data-action="balloon"] .legsB {
+  animation: step 0.3s steps(1, end) -0.15s infinite;
+}
+
+.sprite[data-action="balloon"] .eyesLook {
+  transform: translateY(-1px);
+}
+
+.balloon {
+  animation: sway 1.2s steps(1, end) infinite;
+}
+
+@keyframes sway {
+  0% {
+    transform: translateX(-1px);
+  }
+  50% {
+    transform: translateX(1px);
+  }
+}
+
+/* ---------- Meditando ---------- */
+
+.sprite[data-action="meditate"] .torso {
+  transform: translateY(2px);
+}
+
+.sprite[data-action="meditate"] .whole {
+  animation: levitate 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes levitate {
+  from {
+    transform: translateY(-2px);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+.sprite[data-action="meditate"] .eyesBlink {
+  animation: none;
+  transform: scaleY(0.5);
+}
+
+.sprite[data-action="meditate"] .armL,
+.sprite[data-action="meditate"] .armR {
+  transform: translateY(-1px);
+}
+
+.aura {
+  animation: twinkle 1.6s steps(1, end) infinite;
+}
+
+/* ---------- Bocejo e espreguiçada ---------- */
+
+.sprite[data-action="yawn"] .armL,
+.sprite[data-action="yawn"] .armR {
+  animation: stretchArms 2.4s ease-in-out forwards;
+}
+
+@keyframes stretchArms {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  70% {
+    transform: translateY(-5px);
+  }
+}
+
+.sprite[data-action="yawn"] .whole {
+  animation: stretchBody 2.4s ease-in-out forwards;
+}
+
+@keyframes stretchBody {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  70% {
+    transform: scaleY(1.08);
+  }
+}
+
+.sprite[data-action="yawn"] .eyesBlink {
+  animation: yawnEyes 2.4s steps(1, end) forwards;
+}
+
+@keyframes yawnEyes {
+  0% {
+    transform: none;
+  }
+  20% {
+    transform: scaleY(0.5);
+  }
+  80% {
+    transform: none;
+  }
+}
+
+.sprite[data-action="yawn"] .mouth {
+  animation: yawnMouth 2.4s steps(1, end) forwards;
+}
+
+@keyframes yawnMouth {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+    transform: none;
+  }
+  35% {
+    opacity: 1;
+    transform: scaleY(2);
+  }
+  65% {
+    opacity: 1;
+    transform: none;
+  }
+  75% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Prancheta (riscando tarefas) ---------- */
+
+.sprite[data-action="checklist"] .eyesLook {
+  transform: translate(1px, 1px);
+}
+
+.check {
+  opacity: 0;
+  animation: check 2.4s steps(1, end) infinite;
+}
+
+@keyframes check {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  95% {
+    opacity: 0;
+  }
+}
+
+.pencil {
+  animation: pencil 2.4s steps(1, end) infinite;
+}
+
+@keyframes pencil {
+  0% {
+    transform: translate(-1px, 2px);
+  }
+  15% {
+    transform: translate(-2px, 3px);
+  }
+  33% {
+    transform: translate(-1px, 4px);
+  }
+  48% {
+    transform: translate(-2px, 5px);
+  }
+  66% {
+    transform: none;
+  }
+}
+
+/* ---------- Moeda (cara ou coroa) ---------- */
+
+.coin {
+  animation: coinToss 1.2s ease-in-out infinite;
+}
+
+@keyframes coinToss {
+  0%,
+  100% {
+    transform: none;
+  }
+  45%,
+  55% {
+    transform: translateY(-12px);
+  }
+}
+
+.coinSpin {
+  transform-origin: 50% 50%;
+  animation: coinSpin 0.24s steps(1, end) infinite;
+}
+
+@keyframes coinSpin {
+  0% {
+    transform: none;
+  }
+  50% {
+    transform: scaleX(0.4);
+  }
+}
+
+.sprite[data-action="coin"] .armR {
+  animation: flick 1.2s steps(1, end) infinite;
+}
+
+@keyframes flick {
+  0% {
+    transform: none;
+  }
+  5% {
+    transform: translateY(-1px);
+  }
+  15% {
+    transform: none;
+  }
+}
+
+.sprite[data-action="coin"] .eyesLook {
+  animation: coinEyes 1.2s steps(1, end) infinite;
+}
+
+@keyframes coinEyes {
+  0% {
+    transform: translateX(1px);
+  }
+  20% {
+    transform: translate(1px, -1px);
+  }
+  80% {
+    transform: translateX(1px);
+  }
+}
+
+/* ---------- Regando a plantinha ---------- */
+
+.sprite[data-action="water"] .armR,
+.sprite[data-action="water"] .tool {
+  transform: translateY(-2px);
+}
+
+.sprite[data-action="water"] .eyesLook {
+  transform: translate(1px, 1px);
+}
+
+.plant {
+  transform-origin: 50% 100%;
+  animation: grow 5s steps(5, end) forwards;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0.2);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.flower {
+  opacity: 0;
+  animation: bloom 5s steps(1, end) forwards;
+}
+
+@keyframes bloom {
+  80% {
+    opacity: 0;
+  }
+  81%,
+  100% {
+    opacity: 1;
+  }
+}
+
+.drops rect {
+  animation: steam 0.9s ease-in infinite reverse;
+}
+
+.drops rect:nth-child(2) {
+  animation-delay: -0.3s;
+}
+
+.drops rect:nth-child(3) {
+  animation-delay: -0.6s;
+}
+
+/* ---------- Estrela voando (fora do sprite) ---------- */
+
+.flyingStar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 9999px;
+  background: #fffbe6;
+  box-shadow:
+    0 0 6px 2px #fde68a,
+    0 0 14px 4px rgba(253, 230, 138, 0.45);
+  pointer-events: none;
+  z-index: 36;
+}

@@ -1,8 +1,12 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { provideStarField } from "./star-field";
 
 interface Star {
+  id: number;
+  /** Comida pelo Clawd: some até ele devolver. */
+  hidden: boolean;
   x: number;
   y: number;
   size: number;
@@ -53,6 +57,8 @@ export function CosmicBackground() {
       stars = [];
       for (let i = 0; i < starCount; i++) {
         stars.push({
+          id: i,
+          hidden: false,
           x: Math.random() * width,
           y: Math.random() * height,
           size: Math.random() * 1.6 + 0.4,
@@ -65,6 +71,20 @@ export function CosmicBackground() {
     };
 
     initStars();
+
+    const unprovide = provideStarField({
+      list: () =>
+        stars
+          .filter((star) => !star.hidden)
+          .map(({ id, x, y, size, color }) => ({ id, x, y, size, color })),
+      setHidden: (id, hidden) => {
+        const star = stars.find((candidate) => candidate.id === id);
+        if (!star) return;
+        star.hidden = hidden;
+        // Volta brilhando.
+        if (!hidden) star.alpha = 0.8;
+      },
+    });
 
     // Occasional meteor generator
     let lastMeteorTime = 0;
@@ -89,6 +109,7 @@ export function CosmicBackground() {
 
       // Render Stars
       for (const star of stars) {
+        if (star.hidden) continue;
         star.alpha += Math.sin(tick * star.pulseSpeed) * 0.006;
         const clampedAlpha = Math.max(0.12, Math.min(0.8, star.alpha));
 
@@ -148,6 +169,7 @@ export function CosmicBackground() {
     animationFrameId = requestAnimationFrame(render);
 
     return () => {
+      unprovide();
       window.removeEventListener("resize", handleResize);
       cancelAnimationFrame(animationFrameId);
     };

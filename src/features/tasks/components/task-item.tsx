@@ -37,6 +37,7 @@ export function TaskItem({ task, category, onToggleComplete, onDelete }: TaskIte
 
   return (
     <motion.div
+      data-clawd-perch=""
       layout
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}

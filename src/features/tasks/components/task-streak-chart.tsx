@@ -94,7 +94,7 @@ export function TaskStreakChart({ categoryId = ALL_CATEGORIES }: TaskStreakChart
         </GlowCard>
       </div>
 
-      <div className="rounded-2xl border border-zinc-200/80 bg-white/70 p-4 shadow-2xs backdrop-blur-md dark:border-zinc-800/80 dark:bg-[#100e1e]/70 sm:p-5">
+      <div data-clawd-perch="" className="rounded-2xl border border-zinc-200/80 bg-white/70 p-4 shadow-2xs backdrop-blur-md dark:border-zinc-800/80 dark:bg-[#100e1e]/70 sm:p-5">
         <div className="flex flex-col gap-1 border-b border-zinc-100 pb-3 dark:border-zinc-800/80 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">

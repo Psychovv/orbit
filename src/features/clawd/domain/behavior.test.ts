@@ -17,6 +17,7 @@ import {
   pickNextAction,
   pickPerch,
   pickWalkTarget,
+  planStarSnack,
   routePhrase,
   stepFall,
   type Perch,
@@ -31,7 +32,7 @@ function sequence(...values: number[]) {
 describe("pickNextAction", () => {
   it("covers every action across the roll", () => {
     const seen = new Set<string>();
-    for (let roll = 0; roll < 1; roll += 0.005) seen.add(pickNextAction(null, () => roll, { canLeap: true }));
+    for (let roll = 0; roll < 1; roll += 0.005) seen.add(pickNextAction(null, () => roll, { canLeap: true, canSnack: true }));
     expect([...seen].sort()).toEqual([...BRAIN_ACTIONS].sort());
   });
 
@@ -57,8 +58,29 @@ describe("pickNextAction", () => {
   });
 
   it("returns the last candidate when the roll reaches the top", () => {
-    expect(pickNextAction(null, () => 0.9999999)).toBe("wave");
-    expect(pickNextAction(null, () => 0.9999999, { canLeap: true })).toBe("leap");
+    expect(pickNextAction(null, () => 0.9999999)).toBe("water");
+    expect(pickNextAction("water", () => 0.9999999)).toBe("coin");
+  });
+
+  it("snacks on a star only when one is in reach", () => {
+    const withSnack = new Set<string>();
+    const without = new Set<string>();
+    for (let roll = 0; roll < 1; roll += 0.005) {
+      withSnack.add(pickNextAction(null, () => roll, { canSnack: true }));
+      without.add(pickNextAction(null, () => roll));
+    }
+    expect(withSnack.has("snack")).toBe(true);
+    expect(without.has("snack")).toBe(false);
+  });
+
+  it("favors the actions of the open module", () => {
+    const count = (pathname?: string) => {
+      let hits = 0;
+      for (let roll = 0; roll < 1; roll += 0.001) if (pickNextAction(null, () => roll, { pathname }) === "coin") hits++;
+      return hits;
+    };
+    expect(count("/finance")).toBeGreaterThan(count("/tasks") * 2);
+    expect(count("/finance/goals")).toBe(count("/finance"));
   });
 
   it("only leaps from the floor when there is a card to land on", () => {
@@ -284,5 +306,52 @@ describe("landingPerch", () => {
   it("lets him fall past cards he is not above", () => {
     expect(landingPerch(perches, 100, 500, 300, viewport, sprite)).toBeNull();
     expect(landingPerch(perches, 400, 300, 200, viewport, sprite)).toBeNull();
+  });
+});
+
+describe("planStarSnack", () => {
+  const floor = { minX: 100, maxX: 1200 };
+
+  it("climbs the card right below the star", () => {
+    // Card com o topo em 400: a cabeça dele fica em 352; estrela logo acima.
+    const plan = planStarSnack([{ x: 450, y: 250 }], [card(300, 600, 400)], viewport, sprite, floor);
+    expect(plan).toEqual({ starIndex: 0, perchIndex: 0, x: 420, y: 320 });
+  });
+
+  it("eats from the floor when that is closer", () => {
+    const plan = planStarSnack([{ x: 1000, y: 560 }], [card(300, 600, 400)], viewport, sprite, floor);
+    expect(plan).toEqual({ starIndex: 0, perchIndex: null, x: 970, y: 0 });
+  });
+
+  it("prefers a card over the floor when both reach the star", () => {
+    // Do chão a estrela fica a 172px; da ponta do card, a 240px. O chão paga 120px de penalidade.
+    const plan = planStarSnack([{ x: 800, y: 500 }], [card(300, 600, 600)], viewport, sprite, floor);
+    expect(plan).toEqual({ starIndex: 0, perchIndex: 0, x: 536, y: 120 });
+  });
+
+  it("picks the star closest to a place to stand", () => {
+    const plan = planStarSnack(
+      [
+        { x: 450, y: 120 },
+        { x: 450, y: 300 },
+      ],
+      [card(300, 600, 400)],
+      viewport,
+      sprite,
+      floor
+    );
+    expect(plan?.starIndex).toBe(1);
+  });
+
+  it("ignores stars behind cards, under the header, behind the sidebar or out of reach", () => {
+    const perches = [card(300, 600, 400)];
+    expect(planStarSnack([{ x: 450, y: 450 }], perches, viewport, sprite, floor)).toBeNull();
+    expect(planStarSnack([{ x: 450, y: 40 }], perches, viewport, sprite, floor)).toBeNull();
+    expect(planStarSnack([{ x: 50, y: 600 }], perches, viewport, sprite, floor)).toBeNull();
+    expect(planStarSnack([{ x: 1000, y: 100 }], perches, viewport, sprite, floor)).toBeNull();
+  });
+
+  it("returns null without stars", () => {
+    expect(planStarSnack([], [card(300, 600, 400)], viewport, sprite, floor)).toBeNull();
   });
 });

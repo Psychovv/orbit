@@ -3,11 +3,15 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { useJourneyUiState } from "@/features/journey/data/journey-store";
+import { listBackgroundStars, setBackgroundStarHidden } from "@/shared/effects/star-field";
 import {
   CROUCH_MS,
   DROWSY_AFTER_MS,
+  EAT,
   PERCH_ATTRIBUTE,
+  PERCH_CLIP_ATTRIBUTE,
   PROP_ACTIONS,
+  SIDE_ACTIONS,
   actionDuration,
   clamp,
   eyeOffset,
@@ -21,6 +25,7 @@ import {
   pickNextAction,
   pickPerch,
   pickWalkTarget,
+  planStarSnack,
   routePhrase,
   stepFall,
   type ClawdAction,
@@ -44,6 +49,10 @@ const DRAG_THRESHOLD_PX = 5;
 const GREETED_KEY = "orbit_clawd_greeted";
 /** De cima de um card, chance de o próximo pulo ser para o chão (senão vai para outro card). */
 const LEAP_DOWN_CHANCE = 0.5;
+/** Ações no ar: sem card embaixo, ele não cai no meio delas. */
+const AIRBORNE: ReadonlySet<ClawdAction> = new Set(["leap", "fall", "dangle", "balloon"]);
+/** Subida com o balão, em px/ms. */
+const BALLOON_RISE = 0.04;
 /** Ações em que os olhos seguem o cursor (nas outras, a animação cuida deles). */
 const TRACKS_CURSOR: ReadonlySet<ClawdAction> = new Set(["idle", "walk", "dance", "jump", "dangle", "fall"]);
 
@@ -68,6 +77,12 @@ interface Sim {
   perch: Element | null;
   perchLeft: number;
   leap: Leap | null;
+  /** Plano em andamento (ir até a estrela e comê-la). */
+  quest: Quest | null;
+  /** Desfaz o lanche se ele for interrompido: devolve a estrela ao céu. */
+  eatCleanup: (() => void) | null;
+  actionStart: number;
+  pathname: string;
   action: ClawdAction;
   facing: Facing;
   dragging: boolean;
@@ -92,6 +107,25 @@ interface Leap {
   elLeft: number;
   start: number;
   duration: number;
+}
+
+interface Quest {
+  starId: number;
+  star: { x: number; y: number };
+  /** Card de onde ele come (`null`: o chão) e onde ele estava quando o plano foi feito. */
+  perch: Element | null;
+  perchRaw: number;
+  x: number;
+  y: number;
+  steps: number;
+}
+
+/** Retângulo do card (cortado pelo contêiner com rolagem) e a borda esquerda real, para acompanhar a rolagem. */
+type PerchRect = Perch & { raw: number };
+
+interface StartOptions {
+  target?: number;
+  leap?: Leap;
 }
 
 interface Press {
@@ -138,6 +172,10 @@ function ClawdStage({ sidebarWidth }: { sidebarWidth: number }) {
     perch: null,
     perchLeft: 0,
     leap: null,
+    quest: null,
+    eatCleanup: null,
+    actionStart: 0,
+    pathname: "",
     action: "wave",
     facing: 1,
     dragging: false,
@@ -188,9 +226,17 @@ function ClawdStage({ sidebarWidth }: { sidebarWidth: number }) {
       headerBottom: document.querySelector("header")?.getBoundingClientRect().bottom ?? 0,
     });
     const perchElements = () => Array.from(document.querySelectorAll(`[${PERCH_ATTRIBUTE}]`));
-    const rectOf = (el: Element): Perch => {
+    const rectOf = (el: Element): PerchRect => {
       const rect = el.getBoundingClientRect();
-      return { left: rect.left, right: rect.right, top: rect.top };
+      let left = rect.left;
+      let right = rect.right;
+      const clip = el.parentElement?.closest(`[${PERCH_CLIP_ATTRIBUTE}]`);
+      if (clip) {
+        const box = clip.getBoundingClientRect();
+        left = Math.max(left, box.left);
+        right = Math.min(right, box.right);
+      }
+      return { left, right, top: rect.top, raw: rect.left };
     };
 
     /** Por onde ele pode andar agora: o chão ou o card em que está. */
@@ -216,7 +262,7 @@ function ClawdStage({ sidebarWidth }: { sidebarWidth: number }) {
         target = toFloor();
       } else {
         const pick = pickPerch(perches, { x: s.x, y: s.y }, viewport(), SPRITE_BOX, Math.random, current);
-        if (pick) target = { toX: pick.x, toY: pick.y, el: elements[pick.index], elLeft: perches[pick.index].left };
+        if (pick) target = { toX: pick.x, toY: pick.y, el: elements[pick.index], elLeft: perches[pick.index].raw };
         else if (s.perch) target = toFloor();
       }
       if (!target) return null;
@@ -234,12 +280,118 @@ function ClawdStage({ sidebarWidth }: { sidebarWidth: number }) {
       return perchElements().some((el) => el !== s.perch && isPerchUsable(rectOf(el), vp, SPRITE_BOX));
     };
 
-    /** Perdeu o apoio (card sumiu ou saiu da tela): cai. */
-    const dropFromPerch = () => {
+
+    /** Estrela do fundo ao alcance e de onde comê-la. `null`: nenhuma serve agora. */
+    const findSnack = (): Quest | null => {
+      const stars = listBackgroundStars().filter((star) => star.size > 0.9);
+      if (stars.length === 0) return null;
+      const elements = perchElements();
+      const perches = elements.map(rectOf);
+      const plan = planStarSnack(stars, perches, viewport(), SPRITE_BOX, { minX: s.floorMinX, maxX: s.floorMaxX });
+      if (!plan) return null;
+      const star = stars[plan.starIndex];
+      return {
+        starId: star.id,
+        star: { x: star.x, y: star.y },
+        perch: plan.perchIndex === null ? null : elements[plan.perchIndex],
+        perchRaw: plan.perchIndex === null ? 0 : perches[plan.perchIndex].raw,
+        x: plan.x,
+        y: plan.y,
+        steps: 0,
+      };
+    };
+
+    /** Próximo passo até a estrela: pular para o card dela, andar até debaixo dela ou comer. */
+    const pursue = (quest: Quest) => {
+      if (quest.perch === s.perch) {
+        if (Math.abs(s.x - quest.x) <= 6) start("eat", null);
+        else start("walk", null, { target: quest.x });
+        return;
+      }
+      const rect = quest.perch ? rectOf(quest.perch) : null;
+      const toY = rect ? window.innerHeight - rect.top : 0;
+      const toX = rect ? quest.x + rect.raw - quest.perchRaw : quest.x;
+      start("leap", null, {
+        leap: {
+          fromX: s.x,
+          fromY: s.y,
+          toX,
+          toY,
+          el: quest.perch,
+          elLeft: rect?.raw ?? 0,
+          start: performance.now(),
+          duration: leapDuration(toX - s.x, toY - s.y),
+        },
+      });
+    };
+
+    /** Come a estrela e devolve. Devolve a função que desfaz tudo se ele for interrompido. */
+    const runSnack = (quest: Quest) => {
+      const timers: number[] = [];
+      let flying: HTMLElement | null = null;
+      let hidden = false;
+      const mouth = () => ({ x: s.x + WIDTH / 2, y: window.innerHeight - s.y - 5 * SCALE });
+      const fly = (from: { x: number; y: number }, to: { x: number; y: number }, ms: number, easing: string, grow: boolean) => {
+        flying?.remove();
+        const el = document.createElement("div");
+        el.className = styles.flyingStar;
+        el.setAttribute("aria-hidden", "true");
+        document.body.appendChild(el);
+        flying = el;
+        const [a, b] = grow ? [0.4, 1.4] : [1.4, 0.4];
+        return el.animate(
+          [
+            { transform: `translate(${from.x}px, ${from.y}px) scale(${a})` },
+            { transform: `translate(${to.x}px, ${to.y}px) scale(${b})` },
+          ],
+          { duration: ms, easing, fill: "forwards" }
+        );
+      };
+      const restore = () => {
+        flying?.remove();
+        flying = null;
+        if (hidden) setBackgroundStarHidden(quest.starId, false);
+        hidden = false;
+      };
+
+      timers.push(
+        window.setTimeout(() => {
+          setBackgroundStarHidden(quest.starId, true);
+          hidden = true;
+          fly(quest.star, mouth(), EAT.inhaleMs, "cubic-bezier(0.5, 0, 0.9, 0.6)", false).onfinish = () => {
+            flying?.remove();
+            flying = null;
+            say("nhac!", 1200);
+          };
+        }, EAT.inhaleAt)
+      );
+      timers.push(
+        window.setTimeout(() => {
+          const line = phraseFor("eat", Math.random);
+          if (line) say(line, 1800);
+        }, 2900)
+      );
+      timers.push(
+        window.setTimeout(() => {
+          fly(mouth(), quest.star, EAT.spitMs, "cubic-bezier(0.1, 0.6, 0.3, 1)", true).onfinish = () => {
+            restore();
+            say("devolvi, tá?", 1800);
+          };
+        }, EAT.spitAt)
+      );
+
+      return () => {
+        timers.forEach((timer) => window.clearTimeout(timer));
+        restore();
+      };
+    };
+
+    /** Solto no ar (o balão estourou, levou um susto no meio de um pulo): cai. */
+    const startFalling = (phrase: string | null) => {
       s.perch = null;
       s.vy = 0;
       s.fallFrom = s.y;
-      start("fall", null);
+      start("fall", phrase);
     };
 
     const setFacingTo = (next: Facing) => {
@@ -255,10 +407,20 @@ function ClawdStage({ sidebarWidth }: { sidebarWidth: number }) {
     };
 
     const next = () => {
+      if (s.action === "balloon") return startFalling("POP!");
+
+      if (s.quest) {
+        const quest = s.quest;
+        const reachable = quest.perch === null || quest.perch.isConnected;
+        if (reachable && ++quest.steps <= 3) return pursue(quest);
+        s.quest = null;
+      }
+
       const { minX, maxX } = walkBounds();
       const outOfBounds = s.x < minX - 1 || s.x > maxX + 1;
       const inactiveMs = Date.now() - s.lastActivity;
       const perched = s.perch !== null;
+      const snack = outOfBounds || s.reduced ? null : findSnack();
       const chosen = outOfBounds
         ? "walk"
         : pickNextAction(s.action, Math.random, {
@@ -266,26 +428,43 @@ function ClawdStage({ sidebarWidth }: { sidebarWidth: number }) {
             inactiveMs,
             perched,
             canLeap: !perched && !s.reduced && canLeapUp(),
+            canSnack: snack !== null,
+            pathname: s.pathname,
           });
+      if (chosen === "snack" && snack) {
+        s.quest = snack;
+        const phrase = phraseFor("snack", Math.random);
+        if (phrase) say(phrase);
+        return pursue(snack);
+      }
       s.drowsy = chosen === "sleep" && inactiveMs >= DROWSY_AFTER_MS;
       start(chosen);
     };
 
-    const start = (nextAction: ClawdAction, phrase: string | null = phraseFor(nextAction, Math.random)) => {
+    const start = (
+      nextAction: ClawdAction,
+      phrase: string | null = phraseFor(nextAction, Math.random),
+      options: StartOptions = {}
+    ) => {
       let leap: Leap | null = null;
       if (nextAction === "leap") {
-        leap = planLeap();
+        leap = options.leap ?? planLeap();
         // Nenhum card à vista (rolou a página, trocou de tela): passeia no lugar.
         if (!leap) return start("walk");
       }
 
       window.clearTimeout(s.timer);
+      if (s.eatCleanup) {
+        s.eatCleanup();
+        s.eatCleanup = null;
+      }
       s.action = nextAction;
+      s.actionStart = performance.now();
       setAction(nextAction);
 
       if (nextAction === "walk") {
         const { minX, maxX } = walkBounds();
-        s.target = pickWalkTarget(s.x, minX, maxX, Math.random);
+        s.target = options.target ?? pickWalkTarget(s.x, minX, maxX, Math.random);
         setFacingTo(s.target >= s.x ? 1 : -1);
         // Rede de segurança: se algo travar o passeio, segue a vida.
         s.timer = window.setTimeout(next, 30_000);
@@ -293,7 +472,15 @@ function ClawdStage({ sidebarWidth }: { sidebarWidth: number }) {
         s.leap = leap;
         s.perch = null;
         setFacingTo(leap.toX >= s.x ? 1 : -1);
-      } else if (PROP_ACTIONS.has(nextAction)) {
+      } else if (nextAction === "eat" && s.quest) {
+        const quest = s.quest;
+        s.quest = null;
+        setFacingTo(quest.star.x >= s.x + WIDTH / 2 ? 1 : -1);
+        s.eatCleanup = runSnack(quest);
+      } else if (nextAction === "balloon") {
+        // Sai do card: o balão leva ele para cima.
+        s.perch = null;
+      } else if (PROP_ACTIONS.has(nextAction) || SIDE_ACTIONS.has(nextAction)) {
         const { minX, maxX } = walkBounds();
         setFacingTo(facingWithRoom(s.x, minX, maxX));
       }
@@ -309,6 +496,7 @@ function ClawdStage({ sidebarWidth }: { sidebarWidth: number }) {
         return;
       }
       s.drowsy = false;
+      s.quest = null;
       start(reaction, phrase);
     };
 
@@ -316,6 +504,7 @@ function ClawdStage({ sidebarWidth }: { sidebarWidth: number }) {
       s.drowsy = false;
       s.perch = null;
       s.leap = null;
+      s.quest = null;
       start("dangle", "uaaau!");
       s.dragging = true;
     };
@@ -331,12 +520,13 @@ function ClawdStage({ sidebarWidth }: { sidebarWidth: number }) {
         if (s.perch && s.action !== "leap" && s.action !== "fall") {
           const rect = s.perch.isConnected ? rectOf(s.perch) : null;
           if (!rect || !isPerchUsable(rect, viewport(), SPRITE_BOX)) {
-            dropFromPerch();
+            // Perdeu o apoio (card sumiu ou saiu da tela): cai.
+            startFalling(null);
           } else {
-            const shift = rect.left - s.perchLeft;
+            const shift = rect.raw - s.perchLeft;
             s.x += shift;
             s.target += shift;
-            s.perchLeft = rect.left;
+            s.perchLeft = rect.raw;
             s.y = window.innerHeight - rect.top;
           }
         }
@@ -359,7 +549,7 @@ function ClawdStage({ sidebarWidth }: { sidebarWidth: number }) {
             if (leap.el && !leap.el.isConnected) leap.el = null;
             if (leap.el) {
               const rect = rectOf(leap.el);
-              to = { x: leap.toX + rect.left - leap.elLeft, y: window.innerHeight - rect.top };
+              to = { x: leap.toX + rect.raw - leap.elLeft, y: window.innerHeight - rect.top };
             } else if (leap.toY !== 0) {
               to = { x: leap.toX, y: 0 };
             }
@@ -372,10 +562,17 @@ function ClawdStage({ sidebarWidth }: { sidebarWidth: number }) {
               s.y = to.y;
               if (leap.el) {
                 s.perch = leap.el;
-                s.perchLeft = rectOf(leap.el).left;
+                s.perchLeft = rectOf(leap.el).raw;
               }
               start("land", null);
             }
+          }
+        } else if (s.action === "balloon") {
+          const elapsed = now - s.actionStart;
+          if (elapsed > 400) {
+            const ceiling = window.innerHeight - viewport().headerBottom - HEIGHT - 80;
+            s.y = Math.min(s.y + BALLOON_RISE * dt, Math.max(s.y, ceiling));
+            s.x = clamp(s.x + Math.sin(elapsed / 450) * 0.03 * dt, 0, window.innerWidth - WIDTH);
           }
         } else if (s.action === "fall") {
           const prevY = s.y;
@@ -388,7 +585,7 @@ function ClawdStage({ sidebarWidth }: { sidebarWidth: number }) {
           if (hit !== null) {
             // Caiu em cima de um card no caminho (ou foi solto sobre um).
             s.perch = elements[hit];
-            s.perchLeft = perches[hit].left;
+            s.perchLeft = perches[hit].raw;
             s.y = landingY;
             s.vy = 0;
             start("land", ouch);
@@ -399,6 +596,9 @@ function ClawdStage({ sidebarWidth }: { sidebarWidth: number }) {
           }
         }
       }
+
+      // No ar sem estar pulando, caindo ou de balão (um clique no meio do voo, por exemplo): cai.
+      if (!s.dragging && !s.perch && s.y > 0.5 && !AIRBORNE.has(s.action)) startFalling(null);
 
       root.style.transform = `translate3d(${Math.round(s.x)}px, ${-Math.round(s.y)}px, 0)`;
 
@@ -462,6 +662,8 @@ function ClawdStage({ sidebarWidth }: { sidebarWidth: number }) {
     return () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(s.timer);
+      s.eatCleanup?.();
+      s.eatCleanup = null;
       window.clearTimeout(s.bubbleTimer);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("keydown", onActivity);
@@ -484,6 +686,7 @@ function ClawdStage({ sidebarWidth }: { sidebarWidth: number }) {
   const pathname = usePathname();
   const firstPath = useRef(pathname);
   useEffect(() => {
+    sim.current.pathname = pathname;
     if (pathname === firstPath.current) return;
     firstPath.current = "";
     const phrase = routePhrase(pathname, Math.random);

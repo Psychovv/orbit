@@ -20,12 +20,24 @@ export const BRAIN_ACTIONS = [
   "sleep",
   "wave",
   "leap",
+  "snack",
+  "workout",
+  "juggle",
+  "balloon",
+  "meditate",
+  "yawn",
+  "checklist",
+  "coin",
+  "water",
 ] as const;
 
 export type BrainAction = (typeof BRAIN_ACTIONS)[number];
 
-/** Reações a algo de fora (clique, arrastar, XP, dia completo). */
-export type ReactionAction = "celebrate" | "pet" | "dangle" | "fall" | "land";
+/**
+ * Reações a algo de fora (clique, arrastar, XP, dia completo) e etapas de um plano:
+ * `eat` é a hora em que ele come a estrela, depois de chegar perto dela.
+ */
+export type ReactionAction = "celebrate" | "pet" | "dangle" | "fall" | "land" | "eat";
 
 export type ClawdAction = BrainAction | ReactionAction;
 
@@ -43,18 +55,53 @@ const WEIGHTS: Record<BrainAction, number> = {
   sleep: 3,
   wave: 4,
   leap: 25,
+  snack: 7,
+  workout: 4,
+  juggle: 5,
+  balloon: 4,
+  meditate: 4,
+  yawn: 3,
+  checklist: 4,
+  coin: 4,
+  water: 4,
 };
 
+/** Na página do módulo, as ações que combinam com ele saem com mais frequência. */
+const ROUTE_FAVORITES: Array<[prefix: string, actions: BrainAction[]]> = [
+  ["/tasks", ["checklist", "computer"]],
+  ["/finance", ["coin"]],
+  ["/habits", ["workout", "water", "meditate"]],
+  ["/journey", ["telescope", "snack"]],
+];
+const FAVORITE_BOOST = 3;
+
+function routeFavorites(pathname: string | undefined): BrainAction[] {
+  if (!pathname) return [];
+  return ROUTE_FAVORITES.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`))?.[1] ?? [];
+}
+
 /** Ações que tiram o Clawd do lugar ou chacoalham a tela: fora quando o sistema pede menos movimento. */
-const MOTION_HEAVY: ReadonlySet<BrainAction> = new Set(["walk", "jump", "dance", "leap"]);
+const MOTION_HEAVY: ReadonlySet<BrainAction> = new Set(["walk", "jump", "dance", "leap", "snack", "balloon"]);
 
 /** Ações com um objeto ao lado (mesa, telescópio): precisam de espaço para o lado em que ele olha. */
 export const PROP_ACTIONS: ReadonlySet<ClawdAction> = new Set(["computer", "telescope"]);
 
+/** Ações com algo pequeno de um lado (prancheta, regador): viram para o lado com mais espaço, mas cabem num card. */
+export const SIDE_ACTIONS: ReadonlySet<ClawdAction> = new Set(["checklist", "water", "coin"]);
+
 /** Duração de um pulo (a animação em CSS usa o mesmo valor). */
 export const HOP_MS = 600;
 
-const DURATIONS: Record<Exclude<ClawdAction, "walk" | "fall" | "dangle" | "leap">, [number, number]> = {
+/** Tempo de cada etapa do lanche de estrela (a animação em CSS usa os mesmos valores). */
+export const EAT = {
+  inhaleAt: 500,
+  inhaleMs: 700,
+  spitAt: 4300,
+  spitMs: 650,
+  total: 5600,
+} as const;
+
+const DURATIONS: Record<Exclude<ClawdAction, "walk" | "fall" | "dangle" | "leap" | "snack">, [number, number]> = {
   idle: [2500, 5000],
   look: [3000, 4500],
   inspect: [4000, 6500],
@@ -69,6 +116,15 @@ const DURATIONS: Record<Exclude<ClawdAction, "walk" | "fall" | "dangle" | "leap"
   celebrate: [HOP_MS * 4, HOP_MS * 4],
   pet: [HOP_MS + 400, HOP_MS + 400],
   land: [350, 350],
+  eat: [EAT.total, EAT.total],
+  workout: [4800, 7200],
+  juggle: [4800, 7200],
+  balloon: [3800, 5200],
+  meditate: [6000, 9000],
+  yawn: [2400, 2400],
+  checklist: [4800, 6400],
+  coin: [3600, 4800],
+  water: [5000, 6000],
 };
 
 /** Sem mexer no mouse nem no teclado por esse tempo, o Clawd vai dormir. */
@@ -82,6 +138,10 @@ export interface PickOptions {
   perched?: boolean;
   /** Há um card para onde pular (do chão). De cima de um card, sempre dá para pular para o chão. */
   canLeap?: boolean;
+  /** Há uma estrela do fundo ao alcance para o lanche. */
+  canSnack?: boolean;
+  /** Página aberta: as ações do módulo pesam mais. */
+  pathname?: string;
 }
 
 /** Sorteia a próxima ação, pelo peso, sem repetir a anterior (andar pode repetir). */
@@ -93,12 +153,15 @@ export function pickNextAction(previous: ClawdAction | null, random: Random, opt
     if (options.reducedMotion && MOTION_HEAVY.has(action)) return false;
     if (options.perched && PROP_ACTIONS.has(action)) return false;
     if (action === "leap" && !options.perched && !options.canLeap) return false;
+    if (action === "snack" && !options.canSnack) return false;
     return true;
   });
-  const total = candidates.reduce((sum, action) => sum + WEIGHTS[action], 0);
+  const favorites = routeFavorites(options.pathname);
+  const weight = (action: BrainAction) => WEIGHTS[action] * (favorites.includes(action) ? FAVORITE_BOOST : 1);
+  const total = candidates.reduce((sum, action) => sum + weight(action), 0);
   let roll = random() * total;
   for (const action of candidates) {
-    roll -= WEIGHTS[action];
+    roll -= weight(action);
     if (roll < 0) return action;
   }
   return candidates[candidates.length - 1];
@@ -106,7 +169,7 @@ export function pickNextAction(previous: ClawdAction | null, random: Random, opt
 
 /** Quanto tempo a ação dura, em ms. Andar, pular para um card, cair e ser arrastado acabam por conta própria: `null`. */
 export function actionDuration(action: ClawdAction, random: Random): number | null {
-  if (action === "walk" || action === "leap" || action === "fall" || action === "dangle") return null;
+  if (action === "walk" || action === "leap" || action === "fall" || action === "dangle" || action === "snack") return null;
   const [min, max] = DURATIONS[action];
   if (action === "jump") {
     const hops = Math.round(min / HOP_MS + random() * ((max - min) / HOP_MS));
@@ -191,6 +254,16 @@ const PHRASES: Partial<Record<ClawdAction, { chance: number; lines: string[] }>>
   wave: { chance: 1, lines: ["oi!", "olá!", "e aí?"] },
   dance: { chance: 0.4, lines: ["♪ ♫", "bora!"] },
   leap: { chance: 0.3, lines: ["upa!", "hop!", "lá vou eu!"] },
+  snack: { chance: 0.7, lines: ["que fome…", "uma estrelinha…", "petisco cósmico!"] },
+  eat: { chance: 1, lines: ["crocante!", "gosto de nebulosa", "picante!", "brilhando por dentro"] },
+  workout: { chance: 0.7, lines: ["agachamento!", "sem dor, sem ganho", "mais uma série!", "olha o shape"] },
+  juggle: { chance: 0.5, lines: ["olha só!", "três planetas!", "não cai, não cai…"] },
+  balloon: { chance: 0.6, lines: ["weeee!", "tô voando!", "ai, a altura…"] },
+  meditate: { chance: 0.6, lines: ["ommm…", "paz interior", "respira…"] },
+  yawn: { chance: 0.5, lines: ["aaahh…", "que sono…"] },
+  checklist: { chance: 0.6, lines: ["anotado!", "feito, feito, feito", "mais uma riscada"] },
+  coin: { chance: 0.5, lines: ["cara ou coroa?", "deu cara!", "deu coroa!", "guardando um trocado"] },
+  water: { chance: 0.6, lines: ["cresce, plantinha!", "hábito regado", "um dia de cada vez"] },
   pet: {
     chance: 1,
     lines: ["ei!", "isso faz cócegas", "tô ocupado aqui…", "beep boop", "me arrasta!", "<3", "oi de novo!"],
@@ -224,6 +297,8 @@ export function routePhrase(pathname: string, random: Random): string | null {
 
 /** Atributo que marca um elemento onde o Clawd pode subir. */
 export const PERCH_ATTRIBUTE = "data-clawd-perch";
+/** Contêiner com rolagem lateral (colunas da semana): o card só conta na parte visível dele. */
+export const PERCH_CLIP_ATTRIBUTE = "data-clawd-clip";
 
 /** Retângulo de um card na tela, em px a partir do canto de cima da janela. */
 export interface Perch {
@@ -342,5 +417,69 @@ export function landingPerch(
       bestY = y;
     }
   });
+  return best;
+}
+
+/* ---------- Lanche de estrela ---------- */
+
+/** Estrela do fundo, em px a partir do canto de cima da janela. */
+export interface StarPoint {
+  x: number;
+  y: number;
+}
+
+export interface SnackPlan {
+  starIndex: number;
+  /** Card de onde ele come (`null`: o chão). */
+  perchIndex: number | null;
+  /** Onde ele fica (canto esquerdo do sprite) e a altura acima do chão. */
+  x: number;
+  y: number;
+}
+
+/** Até onde ele alcança uma estrela, medido da cabeça dele (ele a puxa com uma bela inspirada). */
+export const SNACK_REACH_PX = 260;
+/** Comer do chão vale menos: a graça é subir no card mais perto da estrela. */
+const FLOOR_PENALTY_PX = 120;
+
+/**
+ * Escolhe uma estrela visível e o lugar mais perto dela de onde ele a alcança: o topo de um card
+ * abaixo dela, ou o chão. Estrelas atrás de um card, do cabeçalho ou da barra lateral não contam.
+ */
+export function planStarSnack(
+  stars: StarPoint[],
+  perches: Perch[],
+  viewport: Viewport,
+  sprite: SpriteBox,
+  floor: { minX: number; maxX: number }
+): SnackPlan | null {
+  const inside = (star: StarPoint, perch: Perch) =>
+    star.x >= perch.left && star.x <= perch.right && star.y >= perch.top && star.y <= perch.top + 400;
+
+  const stands: Array<{ perchIndex: number | null; minX: number; maxX: number; y: number }> = [
+    { perchIndex: null, minX: floor.minX, maxX: floor.maxX, y: 0 },
+  ];
+  perches.forEach((perch, perchIndex) => {
+    if (isPerchUsable(perch, viewport, sprite)) stands.push({ perchIndex, ...perchStand(perch, viewport, sprite) });
+  });
+
+  let best: SnackPlan | null = null;
+  let bestDistance = Infinity;
+  for (const [starIndex, star] of stars.entries()) {
+    if (star.y < viewport.headerBottom + 8 || star.x < floor.minX || star.x > floor.maxX + sprite.width) continue;
+    // Atrás de um card ninguém vê a estrela.
+    if (perches.some((perch) => inside(star, perch))) continue;
+
+    for (const stand of stands) {
+      const headY = viewport.height - stand.y - sprite.height;
+      if (star.y > headY - 16) continue; // a estrela precisa estar acima da cabeça
+      const x = clamp(Math.round(star.x - sprite.width / 2), stand.minX, stand.maxX);
+      const reach = Math.hypot(x + sprite.width / 2 - star.x, headY - star.y);
+      const distance = reach + (stand.perchIndex === null ? FLOOR_PENALTY_PX : 0);
+      if (reach > SNACK_REACH_PX || distance >= bestDistance) continue;
+      best = { starIndex, perchIndex: stand.perchIndex, x, y: stand.y };
+      bestDistance = distance;
+    }
+  }
   return best;
 }

@@ -169,6 +169,117 @@ function Heart() {
   );
 }
 
+const BALLS: Array<[color: string, delay: number]> = [
+  ["#844DFE", 0],
+  ["#fde68a", -0.5],
+  ["#6ee7b7", -1],
+];
+
+function Juggle() {
+  return (
+    <g>
+      {BALLS.map(([color, delay]) => (
+        <Px key={color} x={2} y={7} w={2} h={2} fill={color} className={styles.ball} style={{ animationDelay: `${delay}s` }} />
+      ))}
+    </g>
+  );
+}
+
+function Balloon() {
+  return (
+    <g>
+      <g className={styles.balloon}>
+        <Px x={18} y={-7} w={3} fill="#ef4444" />
+        <Px x={17} y={-6} w={5} h={4} fill="#ef4444" />
+        <Px x={18} y={-2} w={3} fill="#ef4444" />
+        <Px x={19} y={-1} fill="#b91c1c" />
+        <Px x={18} y={-6} fill="#fca5a5" />
+      </g>
+      <Px x={19} y={0} h={2} fill="#d4d0e0" />
+      <Px x={18} y={2} h={3} fill="#d4d0e0" />
+      <Px x={17} y={5} h={2} fill="#d4d0e0" />
+    </g>
+  );
+}
+
+const AURA: Array<[x: number, y: number, color: string, delay: number]> = [
+  [1, 3, "#b494ff", 0],
+  [18, 2, "#fde68a", -0.5],
+  [0, 10, "#fde68a", -1],
+  [19, 11, "#b494ff", -0.25],
+];
+
+function Aura({ className }: { className: string }) {
+  return (
+    <g>
+      {AURA.map(([x, y, color, delay]) => (
+        <Px key={`${x}-${y}`} x={x} y={y} fill={color} className={className} style={{ animationDelay: `${delay}s` }} />
+      ))}
+    </g>
+  );
+}
+
+function Clipboard() {
+  return (
+    <g>
+      <Px x={17} y={6} w={5} h={7} fill="#8b5a3c" />
+      <Px x={18} y={5} w={3} fill="#9ca3af" />
+      <Px x={18} y={7} w={3} h={5} fill="#f8fafc" />
+      <Px x={19} y={8} w={2} fill="#cbd5e1" />
+      <Px x={19} y={10} w={2} fill="#cbd5e1" />
+      <Px x={18} y={8} fill="#22c55e" className={styles.check} />
+      <Px x={18} y={10} fill="#22c55e" className={styles.check} style={{ animationDelay: "0.8s" }} />
+      <g className={styles.pencil}>
+        <Px x={22} y={5} h={3} fill="#facc15" />
+        <Px x={22} y={8} fill="#1b1411" />
+      </g>
+    </g>
+  );
+}
+
+function Coin() {
+  return (
+    <g className={styles.coin}>
+      <g className={styles.coinSpin}>
+        <Px x={17} y={7} w={2} h={2} fill="#facc15" />
+        <Px x={17} y={7} fill="#fef08a" />
+      </g>
+    </g>
+  );
+}
+
+function Plant() {
+  return (
+    <g>
+      <g className={styles.plant}>
+        <Px x={22} y={8} h={4} fill="#22c55e" />
+        <Px x={20} y={9} w={2} fill="#4ade80" />
+        <Px x={23} y={8} w={2} fill="#4ade80" />
+        <Px x={21} y={7} fill="#4ade80" />
+        <Px x={22} y={6} fill="#f472b6" className={styles.flower} />
+      </g>
+      <Px x={20} y={12} w={6} fill="#ea580c" />
+      <Px x={21} y={13} w={4} h={3} fill="#c2410c" />
+    </g>
+  );
+}
+
+function WateringCan() {
+  return (
+    <g className={styles.tool}>
+      <Px x={16} y={6} h={2} fill="#64748b" />
+      <Px x={17} y={6} w={3} h={3} fill="#94a3b8" />
+      <Px x={20} y={6} fill="#94a3b8" />
+      <Px x={21} y={5} fill="#94a3b8" />
+      <g className={styles.drops}>
+        <Px x={22} y={6} fill="#38bdf8" />
+        <Px x={22} y={8} fill="#38bdf8" />
+        <Px x={23} y={7} fill="#38bdf8" />
+      </g>
+    </g>
+  );
+}
+
 /** O Clawd em pixel art. Cada parte é um grupo para as animações mexerem nela sozinha. */
 export function ClawdSprite({ action, scale = 3 }: { action: ClawdAction; scale?: number }) {
   const clipId = useId();
@@ -186,6 +297,7 @@ export function ClawdSprite({ action, scale = 3 }: { action: ClawdAction; scale?
       <g className={styles.whole}>
         {action === "computer" ? <Desk clipId={clipId} /> : null}
         {action === "telescope" ? <Telescope /> : null}
+        {action === "water" ? <Plant /> : null}
 
         <g className={styles.legsA} fill={ORANGE}>
           <rect x={5} y={13} width={1} height={3} />
@@ -198,6 +310,8 @@ export function ClawdSprite({ action, scale = 3 }: { action: ClawdAction; scale?
 
         <g className={styles.torso}>
           <Px x={4} y={6} w={12} h={7} fill={ORANGE} />
+          {action === "eat" ? <Px x={4} y={6} w={12} h={7} fill="#fde68a" className={styles.glow} /> : null}
+          {action === "workout" ? <Px x={4} y={6} w={12} fill="#ef4444" /> : null}
           <g className={styles.eyesTrack}>
             <g className={styles.eyesLook}>
               <g className={styles.eyesBlink} fill={EYE}>
@@ -206,18 +320,31 @@ export function ClawdSprite({ action, scale = 3 }: { action: ClawdAction; scale?
               </g>
             </g>
           </g>
+          {action === "eat" || action === "yawn" ? (
+            <g className={styles.mouth}>
+              <Px x={8} y={11} w={4} fill={EYE} />
+            </g>
+          ) : null}
           {action === "read" ? <Book /> : null}
           <g className={styles.armL}>
             <Px x={2} y={9} w={2} h={2} fill={ORANGE} />
           </g>
           {action === "inspect" ? <Magnifier /> : null}
           {action === "coffee" ? <Mug /> : null}
+          {action === "water" ? <WateringCan /> : null}
+          {action === "coin" ? <Coin /> : null}
           <g className={styles.armR}>
             <Px x={16} y={9} w={action === "computer" ? 3 : 2} h={2} fill={ORANGE} />
           </g>
+          {action === "checklist" ? <Clipboard /> : null}
         </g>
       </g>
 
+      {action === "juggle" ? <Juggle /> : null}
+      {action === "balloon" ? <Balloon /> : null}
+      {action === "meditate" ? <Aura className={styles.aura} /> : null}
+      {action === "eat" ? <Aura className={styles.glowSparkle} /> : null}
+      {action === "workout" ? <Px x={17} y={4} fill="#7dd3fc" className={styles.sweat} /> : null}
       {action === "celebrate" ? <Confetti /> : null}
       {action === "pet" ? <Heart /> : null}
     </svg>

@@ -279,7 +279,7 @@ export function TasksView() {
           onDragCancel={() => setDraggingTask(null)}
         >
           <div className="relative">
-            <div className="flex gap-4 sm:gap-5 overflow-x-auto pb-6 pt-1 scrollbar-thin scroll-smooth snap-x">
+            <div data-clawd-clip="" className="flex gap-4 sm:gap-5 overflow-x-auto pb-6 pt-1 scrollbar-thin scroll-smooth snap-x">
               {weekDays.map((wd) => (
                 <div key={wd.date} className="snap-start" id={wd.isToday ? "today-column" : undefined}>
                   <DayColumn

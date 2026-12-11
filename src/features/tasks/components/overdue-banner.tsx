@@ -22,6 +22,7 @@ export function OverdueBanner() {
   return (
     <div
       role="status"
+      data-clawd-perch=""
       className="flex flex-col gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 sm:flex-row sm:items-center dark:border-rose-400/20 dark:text-rose-300"
     >
       <AlertTriangle className="hidden h-4 w-4 shrink-0 opacity-80 sm:block" />
