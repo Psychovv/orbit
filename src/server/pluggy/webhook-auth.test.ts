@@ -38,8 +38,8 @@ describe("PluggyWebhookEventSchema", () => {
     const parsed = PluggyWebhookEventSchema.parse({
       event: "transactions/created",
       eventId: "evt",
-      itemId: "de7bbf5a-abf2-47e4-94b1-586b36758423",
-      accountId: "0d5a0de2-9c82-4ea2-af50-31643a632a33",
+      itemId: "44444444-4444-4444-8444-444444444444",
+      accountId: "55555555-5555-4555-8555-555555555555",
       createdTransactionsLink: "https://evil.example/steal",
     });
     expect(parsed).not.toHaveProperty("createdTransactionsLink");
